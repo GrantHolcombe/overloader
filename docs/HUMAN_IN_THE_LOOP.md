@@ -37,10 +37,8 @@ me at the gym.
 - **Every feature brings its tests in the same change**, at the right layer (API, logic,
   component, browser flow), instead of chasing coverage after the fact.
 
-**Why:** Coverage is cheapest to build alongside features. Writing it later means
-reverse-engineering behavior nobody remembers deciding. A small suite started early also shapes
-the code to be testable. The first run proved it: it caught flows that only worked by luck of
-how they were clicked.
+**Why:** It's better to start the suite early and grow it alongside new features than to try to
+get coverage after the fact, when it means reverse-engineering behavior nobody remembers deciding.
 
 ---
 
