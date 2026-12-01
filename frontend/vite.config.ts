@@ -2,9 +2,17 @@ import vue from "@vitejs/plugin-vue";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
 
+// The app's public address, for link previews (og:url, og:image, canonical in index.html, which
+// must be absolute). Change it here when the app moves to its final domain.
+const SITE_URL = process.env.SITE_URL ?? "https://overloader.hiregrant.today";
+
 export default defineConfig({
   plugins: [
     vue(),
+    {
+      name: "site-url",
+      transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", SITE_URL.replace(/\/$/, "")),
+    },
     VitePWA({
       // "prompt": a new version waits until the user taps Reload (UpdateBanner.vue).
       registerType: "prompt",

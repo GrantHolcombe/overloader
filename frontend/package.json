@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "vue-tsc --noEmit",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "og-image": "node branding/make-og-image.mjs"
   },
   "dependencies": {
     "chart.js": "^4.6.2",

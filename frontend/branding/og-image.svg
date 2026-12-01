@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- Link-preview image (Open Graph / X). `npm run og-image` renders it to public/og-image.png.
+       Change the name and tagline here when the app is renamed. -->
+  <rect width="1200" height="630" fill="#14161a"/>
+  <rect x="0" y="0" width="1200" height="10" fill="#ff7a1a"/>
+  <!-- The app logo (public/favicon.svg), scaled to 360 px. -->
+  <g transform="translate(100 135) scale(0.703125)">
+    <rect width="512" height="512" rx="112" fill="#1e2127"/>
+    <g fill="#ff7a1a">
+      <rect x="96" y="196" width="40" height="120" rx="10"/>
+      <rect x="376" y="196" width="40" height="120" rx="10"/>
+      <rect x="56" y="216" width="32" height="80" rx="8"/>
+      <rect x="424" y="216" width="32" height="80" rx="8"/>
+      <rect x="136" y="242" width="240" height="28" rx="6"/>
+    </g>
+    <path d="M176 176 L256 112 L336 176" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M176 400 L256 336 L336 400" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+    <text x="530" y="285" fill="#f2f3f5" font-size="92" font-weight="700">Overloader</text>
+    <text x="534" y="360" fill="#ff7a1a" font-size="44" font-weight="600">Log your lifts. Beat last time.</text>
+    <text x="534" y="420" fill="#9aa1ad" font-size="32">Fast set logging, PRs and progress charts.</text>
+  </g>
+</svg>
