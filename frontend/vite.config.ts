@@ -73,5 +73,7 @@ export default defineConfig({
     // The API runs on :8000 in dev; proxying keeps it same-origin, so no CORS setup is needed.
     proxy: { "/api": "http://127.0.0.1:8000" },
   },
-  test: { environment: "node" },
+  // Logic tests run in Node; component tests opt in to happy-dom with a comment at the top.
+  // e2e/ is Playwright (npm run e2e), not vitest.
+  test: { environment: "node", exclude: ["e2e/**", "node_modules/**", "dist/**"] },
 });

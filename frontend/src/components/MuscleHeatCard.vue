@@ -57,11 +57,16 @@ const rows = computed(() =>
       <h2 id="heat-title">Trained recently</h2>
       <button
         type="button"
-        class="link toggle"
+        class="toggle"
         :aria-pressed="shown"
+        :aria-label="shown ? 'Hide body map' : 'Show body map'"
+        :title="shown ? 'Hide body map' : 'Show body map'"
         @click="toggle"
       >
-        {{ shown ? "Hide map" : "Show map" }}
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="4.5" r="2.5" />
+          <path d="M7 8.5h10a1.5 1.5 0 0 1 1.5 1.7l-.8 5a1 1 0 0 1-1 .8H16l-.6 5.5a1.2 1.2 0 0 1-1.2 1H9.8a1.2 1.2 0 0 1-1.2-1L8 16h-.7a1 1 0 0 1-1-.8l-.8-5A1.5 1.5 0 0 1 7 8.5Z" />
+        </svg>
       </button>
       <RouterLink to="/summary" class="link">This week ›</RouterLink>
     </div>
@@ -95,14 +100,22 @@ const rows = computed(() =>
 .head {
   margin-bottom: 8px;
 }
+/* Icon toggle: a small figure, accent when the map shows, muted when hidden. 44 px target. */
 .toggle {
   all: unset;
   cursor: pointer;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
-  font-weight: 600;
-  padding: 8px 0 8px 12px;
-  min-height: 28px;
+}
+.toggle svg {
+  fill: currentColor;
+}
+.toggle[aria-pressed="true"] {
+  color: var(--accent);
 }
 .toggle:focus-visible {
   outline: 3px solid var(--accent);
