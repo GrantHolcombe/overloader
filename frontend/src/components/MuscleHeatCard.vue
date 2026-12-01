@@ -8,7 +8,7 @@ import { api } from "../lib/api";
 import { dayRange, shiftDay, today } from "../lib/lifting";
 import { agoLabel, FADE_DAYS, muscleHeat, type SummaryEntry } from "../lib/summary";
 
-// Show or hide the map; remembered on this device. Hidden, the card is one line with "Show".
+// Show or hide the body map (the list always shows); remembered on this device.
 const SHOW_KEY = "overloader.heatmap";
 function readShown() {
   try {
@@ -55,19 +55,18 @@ const rows = computed(() =>
   <section v-if="loaded && entries.length" class="card heat" aria-labelledby="heat-title">
     <div class="head">
       <h2 id="heat-title">Trained recently</h2>
-      <RouterLink v-if="shown" to="/summary" class="link">This week ›</RouterLink>
       <button
         type="button"
         class="link toggle"
-        :aria-expanded="shown"
-        aria-controls="heat-body"
+        :aria-pressed="shown"
         @click="toggle"
       >
-        {{ shown ? "Hide" : "Show" }}
+        {{ shown ? "Hide map" : "Show map" }}
       </button>
+      <RouterLink to="/summary" class="link">This week ›</RouterLink>
     </div>
-    <div v-if="shown" id="heat-body" class="layout">
-      <BodyMap :heat="shading" />
+    <div class="layout" :class="{ 'no-map': !shown }">
+      <BodyMap v-if="shown" :heat="shading" />
       <ul class="groups">
         <li v-for="h in rows" :key="h.group" :class="{ idle: h.intensity === 0 }">
           <span class="swatch" :style="{ '--o': h.intensity ? 0.25 + 0.75 * h.intensity : 0 }" aria-hidden="true" />
@@ -93,7 +92,7 @@ const rows = computed(() =>
   margin: 0;
   flex: 1;
 }
-.heat:has(.layout) .head {
+.head {
   margin-bottom: 8px;
 }
 .toggle {
@@ -121,6 +120,14 @@ const rows = computed(() =>
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 12px;
   align-items: center;
+}
+/* Without the map, the list runs in two columns across the card. */
+.no-map {
+  grid-template-columns: 1fr;
+}
+.no-map .groups {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
 }
 .groups {
   list-style: none;
