@@ -2,10 +2,14 @@
 // "Acute load": the body outline shaded by how recently each muscle group was trained
 // (fading over FADE_DAYS), with the same information as a list for anyone who can't rely on the
 // colors. Pro in the plan; ungated until billing (ROADMAP.md).
-import { computed, onMounted, ref } from "vue";
+//
+// Shown in the week summary and on a workout page, measured as of `asOf` (YYYY-MM-DD): the end
+// of the week shown (today for this week), or the workout's day. Entries after that day don't
+// count.
+import { computed, ref, watch } from "vue";
 import BodyMap from "./BodyMap.vue";
 import { api } from "../lib/api";
-import { dayRange, shiftDay, today } from "../lib/lifting";
+import { dayRange, formatDay, shiftDay, today } from "../lib/lifting";
 import { agoLabel, FADE_DAYS, muscleHeat, type SummaryEntry } from "../lib/summary";
 
 // Show or hide the body map (the list always shows); remembered on this device.
@@ -27,23 +31,32 @@ function toggle() {
   }
 }
 
+const props = defineProps<{ asOf: string }>();
+const isToday = computed(() => props.asOf >= today());
+const day = computed(() => (isToday.value ? today() : props.asOf));
+
 const entries = ref<SummaryEntry[]>([]);
 const loaded = ref(false);
 
-onMounted(async () => {
-  try {
-    const day = today();
-    const [from] = dayRange(shiftDay(day, -FADE_DAYS));
-    const [, to] = dayRange(day);
-    entries.value = await api.logsBetween(from, to);
-  } catch {
-    // Offline with nothing cached: the card just doesn't show.
-  } finally {
-    loaded.value = true;
-  }
-});
+watch(
+  day,
+  async (asOf) => {
+    try {
+      const [from] = dayRange(shiftDay(asOf, -FADE_DAYS));
+      const [, to] = dayRange(asOf);
+      const rows = await api.logsBetween(from, to);
+      if (asOf === day.value) entries.value = rows; // ignore a slower, older answer
+    } catch {
+      // Offline with nothing cached: the card just doesn't show.
+      entries.value = [];
+    } finally {
+      loaded.value = true;
+    }
+  },
+  { immediate: true },
+);
 
-const heat = computed(() => muscleHeat(entries.value, today()));
+const heat = computed(() => muscleHeat(entries.value, day.value));
 const shading = computed(() => Object.fromEntries(heat.value.map((h) => [h.group, h.intensity])));
 // Most recent first, then the rest in body order.
 const rows = computed(() =>
@@ -54,7 +67,10 @@ const rows = computed(() =>
 <template>
   <section v-if="loaded && entries.length" class="card heat" aria-labelledby="heat-title">
     <div class="head">
-      <h2 id="heat-title">Acute load</h2>
+      <h2 id="heat-title">
+        Acute load
+        <small v-if="!isToday" class="as-of">as of {{ formatDay(day) }}</small>
+      </h2>
       <button
         type="button"
         class="toggle"
@@ -75,7 +91,7 @@ const rows = computed(() =>
         <li v-for="h in rows" :key="h.group" :class="{ idle: h.intensity === 0 }">
           <span class="swatch" :style="{ '--o': h.intensity ? 0.25 + 0.75 * h.intensity : 0 }" aria-hidden="true" />
           <span class="name">{{ h.group }}</span>
-          <small>{{ agoLabel(h.daysAgo) }}{{ h.viaFullBody && h.intensity ? " (full body)" : "" }}</small>
+          <small>{{ agoLabel(h.daysAgo, isToday) }}{{ h.viaFullBody && h.intensity ? " (full body)" : "" }}</small>
         </li>
       </ul>
     </div>
@@ -95,6 +111,11 @@ const rows = computed(() =>
 .head h2 {
   margin: 0;
   flex: 1;
+}
+.as-of {
+  font-size: 0.8rem;
+  font-weight: 400;
+  margin-left: 6px;
 }
 .head {
   margin-bottom: 8px;

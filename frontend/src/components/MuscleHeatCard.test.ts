@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { flushPromises, mount, RouterLinkStub } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { shiftDay, today } from "../lib/lifting";
 import MuscleHeatCard from "./MuscleHeatCard.vue";
 
 const logsBetween = vi.fn();
@@ -24,8 +25,8 @@ const entry = (group: string, daysAgo: number) => ({
   exercise: { id: 1, name: group, muscle_group: group },
 });
 
-async function card() {
-  const w = mount(MuscleHeatCard, { global: { stubs: { RouterLink: RouterLinkStub } } });
+async function card(asOf = today()) {
+  const w = mount(MuscleHeatCard, { props: { asOf }, global: { stubs: { RouterLink: RouterLinkStub } } });
   await flushPromises();
   return w;
 }
@@ -58,6 +59,19 @@ describe("MuscleHeatCard", () => {
 
     const again = await card();
     expect(again.find(".body-map").exists()).toBe(false);
+  });
+
+  it("measures from a past day, in past-tense words", async () => {
+    logsBetween.mockResolvedValue([entry("Back", 3), entry("Legs", 4)]);
+    const w = await card(shiftDay(today(), -2)); // as of two days ago
+    expect(w.get("h2").text()).toContain("as of");
+    const rows = w.findAll(".groups li").map((li) => li.text());
+    expect(rows[0]).toContain("Back");
+    expect(rows[0]).toContain("Day before");
+    expect(rows[1]).toContain("2 days before");
+    // It asked for the five days up to that day, not up to today.
+    const [, end] = logsBetween.mock.calls[0] as [string, string];
+    expect(new Date(end).getTime()).toBeLessThan(Date.now());
   });
 
   it("doesn't show at all with nothing recent or no connection", async () => {

@@ -7,7 +7,7 @@ import SetsEditor from "./SetsEditor.vue";
 function editor(sets: SetValues[]) {
   const wrapper = mount(SetsEditor, {
     props: {
-      unit: "lb",
+      unit: "lb" as const,
       idPrefix: "t",
       modelValue: sets,
       "onUpdate:modelValue": (v: SetValues[]) => wrapper.setProps({ modelValue: v }),

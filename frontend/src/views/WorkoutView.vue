@@ -6,10 +6,13 @@ import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import AppModal from "../components/AppModal.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
+import MuscleGroupRows from "../components/MuscleGroupRows.vue";
+import MuscleHeatCard from "../components/MuscleHeatCard.vue";
+import SummaryStats from "../components/SummaryStats.vue";
 import { api, type Workout } from "../lib/api";
-import { dayKey, formatDay, formatShort } from "../lib/lifting";
+import { dayKey, formatDay, formatShort, today } from "../lib/lifting";
 import { session } from "../lib/session";
-import { compact } from "../lib/summary";
+import { compact, groupRows } from "../lib/summary";
 import { formatMinutes, nextStep, routineSteps, workoutStats } from "../lib/workout";
 
 const props = defineProps<{ id: number }>();
@@ -38,6 +41,18 @@ const day = computed(() => {
   return first ? dayKey(first.performed_at) : null;
 });
 const stats = computed(() => (workout.value ? workoutStats(workout.value.entries, unit.value) : null));
+// Same cards and muscle-group rows as the week summary (no comparison: one session).
+const statCards = computed(() => {
+  const s = stats.value;
+  if (!s) return [];
+  return [
+    { label: "Exercises", value: String(s.exercises.length) },
+    { label: "Sets", value: String(s.sets) },
+    { label: "Volume", value: `${compact(s.volume)} ${unit.value}` },
+    { label: "Duration", value: formatMinutes(s.minutes) || "—" },
+  ];
+});
+const groups = computed(() => groupRows(workout.value?.entries ?? [], [], unit.value));
 // One row per exercise, in the order first done.
 const byExercise = computed(() => {
   const rows = new Map<number, { name: string; id: number; entries: Workout["entries"] }>();
@@ -124,20 +139,11 @@ async function ungroup() {
         </ol>
       </section>
 
-      <section v-if="workout.entries.length" class="stats" aria-label="Workout summary">
-        <div class="card stat"><span class="muted">Exercises</span><strong>{{ stats.exercises.length }}</strong></div>
-        <div class="card stat"><span class="muted">Sets</span><strong>{{ stats.sets }}</strong></div>
-        <div class="card stat"><span class="muted">Reps</span><strong>{{ stats.reps }}</strong></div>
-        <div class="card stat"><span class="muted">Volume</span><strong>{{ compact(stats.volume) }} {{ unit }}</strong></div>
-      </section>
-
-      <template v-if="stats.groups.length">
-        <h2>Muscle groups</h2>
-        <p class="groups">
-          <span v-for="g in stats.groups" :key="g.group" class="chip-static">
-            {{ g.group }} · {{ g.sets }} {{ g.sets === 1 ? "set" : "sets" }}
-          </span>
-        </p>
+      <template v-if="workout.entries.length">
+        <SummaryStats label="Workout summary" :stats="statCards" />
+        <!-- As of the workout's day: this session plus the days before it. -->
+        <MuscleHeatCard :as-of="day ?? today()" />
+        <MuscleGroupRows :groups="groups" :unit="unit" />
       </template>
 
       <h2>Exercises</h2>
@@ -241,38 +247,6 @@ async function ungroup() {
 }
 .done .step-link {
   color: var(--text-muted);
-}
-.stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 14px;
-  min-width: 0;
-}
-.stat span {
-  font-size: 0.85rem;
-}
-.stat strong {
-  font-size: 1.3rem;
-  overflow-wrap: anywhere;
-}
-.groups {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-}
-.chip-static {
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  font-size: 0.9rem;
 }
 .ungroup {
   margin-top: 16px;

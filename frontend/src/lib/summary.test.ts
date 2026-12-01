@@ -145,7 +145,8 @@ describe("muscleHeat", () => {
   });
 
   it("labels recency in words", () => {
-    expect([0, 1, 3, 5, null].map(agoLabel)).toEqual(["Today", "Yesterday", "3 days ago", "Not in 5+ days", "Not in 5+ days"]);
+    expect([0, 1, 3, 5, null].map((d) => agoLabel(d))).toEqual(["Today", "Yesterday", "3 days ago", "Not in 5+ days", "Not in 5+ days"]);
+    expect([0, 1, 3, null].map((d) => agoLabel(d, false))).toEqual(["That day", "Day before", "3 days before", "Not in 5+ days"]);
   });
 
   it("counts calendar days across a month", () => {

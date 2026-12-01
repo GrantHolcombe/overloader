@@ -95,22 +95,35 @@ export function summarizeWeek(entries: SummaryEntry[], start: string, unit: Unit
   const thisWeek = inRange(start, end);
   const lastWeek = inRange(prevStart, start);
 
-  const now = byGroup(thisWeek);
-  const before = byGroup(lastWeek);
-  const names = new Set<string>([...MAIN_GROUPS, ...now.keys(), ...before.keys()]);
+  return {
+    start,
+    total: totals(thisWeek, unit),
+    previous: totals(lastWeek, unit),
+    groups: groupRows(thisWeek, lastWeek, unit),
+  };
+}
+
+/**
+ * Totals per muscle group for some entries, each with the same group's totals from `before`
+ * (empty when there's nothing to compare with, e.g. one workout). Every main group is listed,
+ * trained or not; most sets first, untrained main groups last in body order. Used by the week
+ * summary and the workout summary, so they read the same.
+ */
+export function groupRows(entries: SummaryEntry[], before: SummaryEntry[], unit: Unit): GroupRow[] {
+  const now = byGroup(entries);
+  const then = byGroup(before);
+  const names = new Set<string>([...MAIN_GROUPS, ...now.keys(), ...then.keys()]);
   const order = (g: string) => {
     const i = (MAIN_GROUPS as readonly string[]).indexOf(g);
     return i === -1 ? MAIN_GROUPS.length : i;
   };
-  const groups = [...names]
+  return [...names]
     .map((group) => ({
       group,
       ...totals(now.get(group) ?? [], unit),
-      previous: totals(before.get(group) ?? [], unit),
+      previous: totals(then.get(group) ?? [], unit),
     }))
     .sort((a, b) => b.sets - a.sets || order(a.group) - order(b.group) || a.group.localeCompare(b.group));
-
-  return { start, total: totals(thisWeek, unit), previous: totals(lastWeek, unit), groups };
 }
 
 /** "+3", "−2" or "" for no change, for "vs last week" labels. */
@@ -182,10 +195,13 @@ export function muscleHeat(entries: SummaryEntry[], today: string): GroupHeat[] 
   });
 }
 
-/** "Today", "Yesterday", "3 days ago", or "Not in 5+ days". */
-export function agoLabel(daysAgo: number | null): string {
+/**
+ * "Today", "Yesterday", "3 days ago", or "Not in 5+ days". For a past day (`ofToday` false):
+ * "That day", "Day before", "3 days before", "Not in 5+ days".
+ */
+export function agoLabel(daysAgo: number | null, ofToday = true): string {
   if (daysAgo === null || daysAgo >= FADE_DAYS) return `Not in ${FADE_DAYS}+ days`;
-  if (daysAgo === 0) return "Today";
-  if (daysAgo === 1) return "Yesterday";
-  return `${daysAgo} days ago`;
+  if (daysAgo === 0) return ofToday ? "Today" : "That day";
+  if (daysAgo === 1) return ofToday ? "Yesterday" : "Day before";
+  return `${daysAgo} days ${ofToday ? "ago" : "before"}`;
 }

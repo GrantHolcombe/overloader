@@ -36,6 +36,11 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Stepper** (`components/Stepper.vue`): − / value / + for weight, reps, sets. Weight steps
   5 lb or 2.5 kg.
 - **Lists:** `.list` with `.list-row` (title, `<small>` detail line, chevron).
+- **Summaries look the same** (Grant, 2026-12-01): the week summary and a workout page share
+  `SummaryStats.vue` (2x2 stat cards; a "vs last week" line only when comparing),
+  `MuscleHeatCard.vue` ("Acute load", as of the week's end or the workout's day) and
+  `MuscleGroupRows.vue` (sets, volume and exercises per group; previous-period bars only when
+  comparing). Add to these, not to one page.
 - **Heat map** (`components/BodyMap.vue`, `MuscleHeatCard.vue`): regions are `--surface-2` mixed
   with `--accent` by heat (`color-mix`), so it works in both themes. Never color alone: the list
   beside it names each group and how long ago, and the drawing is `aria-hidden`.

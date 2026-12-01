@@ -54,7 +54,9 @@ test("group a day's exercises into a workout, then ungroup it", async ({ page, s
 
   await expect(page.getByRole("heading", { name: "Pull" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Workout summary" })).toContainText("2");
-  await expect(page.getByText("Back · 6 sets")).toBeVisible();
+  // Same layout as the week summary: muscle-group rows and Acute load as of the workout's day.
+  await expect(page.getByRole("list", { name: "Sets by muscle group" }).getByRole("listitem").filter({ hasText: "Back" })).toContainText("6 sets");
+  await expect(page.getByRole("region", { name: "Acute load" })).toBeVisible();
 
   await page.getByRole("button", { name: "Ungroup this workout" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ungroup" }).click();
