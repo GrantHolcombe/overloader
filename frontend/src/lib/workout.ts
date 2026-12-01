@@ -67,3 +67,14 @@ export function splitDay(entries: EntryWithExercise[]): {
   }
   return { workouts: [...workouts].map(([id, list]) => ({ id, entries: list })), loose };
 }
+
+/** One row per exercise with its entries, in the order each was first done. */
+export function byExercise(entries: EntryWithExercise[]): { exercise: Exercise; entries: EntryWithExercise[] }[] {
+  const rows = new Map<number, { exercise: Exercise; entries: EntryWithExercise[] }>();
+  for (const e of entries) {
+    const row = rows.get(e.exercise.id) ?? { exercise: e.exercise, entries: [] };
+    row.entries.push(e);
+    rows.set(e.exercise.id, row);
+  }
+  return [...rows.values()];
+}

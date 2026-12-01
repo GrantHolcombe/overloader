@@ -5,7 +5,7 @@ import DateField from "../components/DateField.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
 import GroupWorkoutDialog from "../components/GroupWorkoutDialog.vue";
 import { api, type Exercise, type ExerciseFields, type RecentExercise, type Workout } from "../lib/api";
-import { splitDay } from "../lib/workout";
+import { byExercise, splitDay } from "../lib/workout";
 import {
   dayRange,
   formatDay,
@@ -94,8 +94,23 @@ watch(
   { immediate: true },
 );
 
-// Entries not in a workout, as one row per exercise in the order first done that day.
+// The day in boxes: one per workout (rows only share a box when they're in the same workout),
+// then one for entries not in a workout. Every row opens its exercise; a workout's summary is
+// opened from the dropdown above, so a row does the same thing grouped or not.
 const looseEntries = computed(() => splitDay(dayEntries.value).loose);
+const workoutBoxes = computed(() => {
+  const names = new Map(dayWorkouts.value.map((w) => [w.id, w.name]));
+  return splitDay(dayEntries.value).workouts.map(({ id, entries }) => ({
+    id,
+    name: names.get(id) ?? "Workout",
+    rows: byExercise(entries),
+  }));
+});
+function viewWorkout(event: Event) {
+  const select = event.target as HTMLSelectElement;
+  if (select.value) router.push(`/workout/${select.value}`);
+  select.value = "";
+}
 const dayGroups = computed(() => {
   const groups = new Map<number, { exercise: Exercise; entries: LogEntry[] }>();
   for (const entry of looseEntries.value) {
@@ -241,17 +256,30 @@ function toggleEquipment(type: string) {
         </DateField>
         <p v-if="dayError" class="error" role="alert">{{ dayError }}</p>
         <p v-else-if="dayLoading && !dayEntries.length" class="muted">Loading…</p>
-        <ul v-if="dayWorkouts.length" class="list day-list">
-          <li v-for="w in dayWorkouts" :key="w.id">
-            <RouterLink :to="`/workout/${w.id}`" class="list-row">
-              <span class="grow">
-                <span class="tag">Workout</span>{{ w.name }}
-                <small>{{ [...new Set(w.entries.map((e) => e.exercise.name))].join(" · ") }}</small>
-              </span>
-              <span aria-hidden="true" class="muted">›</span>
-            </RouterLink>
-          </li>
-        </ul>
+        <div v-if="workoutBoxes.length" class="workout-pick">
+          <label class="label" for="day-workout">Workout summary</label>
+          <select id="day-workout" class="input" @change="viewWorkout">
+            <option value="">Choose a workout to view…</option>
+            <option v-for="w in workoutBoxes" :key="w.id" :value="w.id">
+              {{ w.name }} · {{ w.rows.length }} {{ w.rows.length === 1 ? "exercise" : "exercises" }}
+            </option>
+          </select>
+        </div>
+        <section v-for="w in workoutBoxes" :key="w.id" class="day-box" :aria-label="`Workout: ${w.name}`">
+          <h3 class="box-title"><span class="tag">Workout</span>{{ w.name }}</h3>
+          <ul class="list">
+            <li v-for="row in w.rows" :key="row.exercise.id">
+              <RouterLink :to="`/exercise/${row.exercise.id}`" class="list-row">
+                <span class="grow">
+                  {{ row.exercise.name }}
+                  <small>{{ row.entries.map(formatShort).join(", ") }}</small>
+                </span>
+                <span aria-hidden="true" class="muted">›</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
+        <h3 v-if="workoutBoxes.length && dayGroups.length" class="box-title">Not in a workout</h3>
         <ul v-if="dayGroups.length" class="list day-list">
           <li v-for="g in dayGroups" :key="g.exercise.id">
             <RouterLink :to="`/exercise/${g.exercise.id}`" class="list-row">
@@ -348,6 +376,18 @@ function toggleEquipment(type: string) {
 .links {
   display: flex;
   gap: 8px;
+}
+.workout-pick {
+  margin-top: 12px;
+}
+.day-box {
+  margin-top: 12px;
+}
+.box-title {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 12px 0 6px;
+  font-weight: 600;
 }
 .day-list {
   margin-top: 12px;

@@ -13,7 +13,7 @@ import { api, type Workout } from "../lib/api";
 import { dayKey, formatDay, formatShort, today } from "../lib/lifting";
 import { session } from "../lib/session";
 import { compact, groupRows } from "../lib/summary";
-import { formatMinutes, nextStep, routineSteps, workoutStats } from "../lib/workout";
+import { byExercise, formatMinutes, nextStep, routineSteps, workoutStats } from "../lib/workout";
 
 const props = defineProps<{ id: number }>();
 const router = useRouter();
@@ -54,15 +54,7 @@ const statCards = computed(() => {
 });
 const groups = computed(() => groupRows(workout.value?.entries ?? [], [], unit.value));
 // One row per exercise, in the order first done.
-const byExercise = computed(() => {
-  const rows = new Map<number, { name: string; id: number; entries: Workout["entries"] }>();
-  for (const e of workout.value?.entries ?? []) {
-    const row = rows.get(e.exercise.id) ?? { name: e.exercise.name, id: e.exercise.id, entries: [] };
-    row.entries.push(e);
-    rows.set(e.exercise.id, row);
-  }
-  return [...rows.values()];
-});
+const rows = computed(() => byExercise(workout.value?.entries ?? []));
 const steps = computed(() =>
   workout.value?.routine_exercises.length
     ? routineSteps(workout.value.routine_exercises, workout.value.entries)
@@ -147,11 +139,11 @@ async function ungroup() {
       </template>
 
       <h2>Exercises</h2>
-      <ul v-if="byExercise.length" class="list">
-        <li v-for="row in byExercise" :key="row.id">
-          <RouterLink :to="logLink(row.id)" class="list-row">
+      <ul v-if="rows.length" class="list">
+        <li v-for="row in rows" :key="row.exercise.id">
+          <RouterLink :to="logLink(row.exercise.id)" class="list-row">
             <span class="grow">
-              {{ row.name }}
+              {{ row.exercise.name }}
               <small>{{ row.entries.map(formatShort).join(", ") }}</small>
             </span>
             <span aria-hidden="true" class="muted">›</span>

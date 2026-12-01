@@ -36,7 +36,7 @@ npm run e2e:ui     # Playwright's UI: watch, pick and re-run tests
 | --- | --- |
 | `smoke.spec.ts` (desktop + phone) | sign in with an emailed code, sign out; a wrong code is refused |
 | `logging.spec.ts` | log a lift, PR on beating it, the week summary with Acute load; Enter moves fields without logging; "log per set by default"; logging offline, then syncing once |
-| `workouts.spec.ts` | build a routine, start it, log through it with "Next"; group a day into a workout (summary laid out like the week), then ungroup |
+| `workouts.spec.ts` | build a routine, start it, log through it with "Next"; group a day into a workout (summary laid out like the week), then ungroup; two workouts in a day get separate boxes, rows open exercises, the dropdown opens a summary |
 
 ## Adding tests
 

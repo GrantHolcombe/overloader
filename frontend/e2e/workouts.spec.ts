@@ -62,5 +62,49 @@ test("group a day's exercises into a workout, then ungroup it", async ({ page, s
   await page.getByRole("dialog").getByRole("button", { name: "Ungroup" }).click();
   // Back on the day: the entries are still there, no longer grouped.
   await expect(page.getByRole("link", { name: /Lat Pulldown/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Workout Pull/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Workout: Pull" })).toHaveCount(0);
+});
+
+test("two workouts in a day get their own boxes; rows open exercises, the dropdown opens a summary", async ({ page, signIn }) => {
+  await signIn();
+  const logOne = async (name: string) => {
+    await page.getByLabel("Find an exercise").fill(name);
+    await page.getByRole("link", { name: new RegExp(`^${name}`) }).first().click();
+    await page.getByLabel("Weight (lb)", { exact: true }).fill("100");
+    await page.getByRole("button", { name: "Log it" }).click();
+    await expect(page.getByRole("button", { name: /Edit 100 lb/ })).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+  };
+  for (const name of ["Bench Press", "Back Squat", "Leg Press"]) await logOne(name);
+
+  // Lifting at lunch, legs after work: two groups the same day.
+  const group = async (name: string, keep: string[]) => {
+    await page.getByRole("button", { name: "+ Group into a workout" }).click();
+    const dialog = page.getByRole("dialog", { name: "Group into a workout" });
+    await dialog.getByLabel("Name").fill(name);
+    for (const box of await dialog.getByRole("checkbox").all()) await box.uncheck();
+    for (const exercise of keep) await dialog.getByRole("checkbox", { name: new RegExp(`^${exercise}`) }).check();
+    await dialog.getByRole("button", { name: "Group" }).click();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+    await page.goBack();
+  };
+  await page.getByRole("button", { name: "View a day" }).click();
+  await group("Push", ["Bench Press"]);
+  await group("Legs", ["Back Squat", "Leg Press"]);
+
+  // Each workout is its own box, holding only its own exercises.
+  const push = page.getByRole("region", { name: "Workout: Push" });
+  const legs = page.getByRole("region", { name: "Workout: Legs" });
+  await expect(push.getByRole("link")).toHaveText([/Bench Press/]);
+  await expect(legs.getByRole("link")).toHaveText([/Back Squat/, /Leg Press/]);
+
+  // A grouped row does what any row does: opens the exercise.
+  await legs.getByRole("link", { name: /Leg Press/ }).click();
+  await expect(page.getByRole("heading", { name: "Leg Press" })).toBeVisible();
+  await page.goBack();
+
+  // The dropdown opens a workout's summary.
+  await page.getByLabel("Workout summary").selectOption({ label: "Legs · 2 exercises" });
+  await expect(page.getByRole("heading", { name: "Legs" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Workout summary" })).toContainText("Exercises");
 });

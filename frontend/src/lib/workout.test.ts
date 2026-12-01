@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EntryWithExercise, Exercise } from "./api";
-import { formatMinutes, nextStep, routineSteps, splitDay, workoutStats } from "./workout";
+import { byExercise, formatMinutes, nextStep, routineSteps, splitDay, workoutStats } from "./workout";
 
 const ex = (id: number, name: string, muscle_group: string): Exercise => ({
   id,
@@ -74,5 +74,17 @@ describe("splitDay", () => {
       ],
       loose: [b],
     });
+  });
+});
+
+describe("byExercise", () => {
+  it("one row per exercise, in the order first done", () => {
+    const a = entry(SQUAT, "09:00");
+    const b = entry(BENCH, "09:10");
+    const c = entry(SQUAT, "09:20");
+    expect(byExercise([a, b, c])).toEqual([
+      { exercise: SQUAT, entries: [a, c] },
+      { exercise: BENCH, entries: [b] },
+    ]);
   });
 });
