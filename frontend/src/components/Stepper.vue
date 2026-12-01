@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextFieldOnEnter } from "../lib/keyboard";
 // A number field with big − / + buttons, so a set can be logged one-handed between reps.
 const props = withDefaults(
   defineProps<{ label: string; step?: number; min?: number; max?: number; decimals?: boolean }>(),
@@ -29,11 +30,13 @@ const id = `stepper-${Math.random().toString(36).slice(2, 8)}`;
         class="input"
         type="number"
         :inputmode="decimals ? 'decimal' : 'numeric'"
+        enterkeyhint="next"
         :step="decimals ? 'any' : 1"
         :min="min"
         :max="max"
         :value="model"
         @input="onInput"
+        @keydown="nextFieldOnEnter"
         @focus="($event.target as HTMLInputElement).select()"
       />
       <button type="button" class="btn" :aria-label="`More ${label.toLowerCase()}`" @click="bump(1)">+</button>

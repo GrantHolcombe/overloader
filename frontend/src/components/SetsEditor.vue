@@ -2,6 +2,7 @@
 // Per-set entry: one row per set with its own weight and reps. "Add set" copies the last set,
 // since the next one is usually the same or one plate different.
 import { computed } from "vue";
+import { nextFieldOnEnter } from "../lib/keyboard";
 import type { SetValues, Unit } from "../lib/lifting";
 
 const props = defineProps<{ unit: Unit; idPrefix: string }>();
@@ -48,6 +49,8 @@ const label = computed(() => `Weight (${props.unit})`);
           :aria-label="`Set ${i + 1} ${label}`"
           @input="update(i, 'weight', ($event.target as HTMLInputElement).value)"
           @focus="select"
+          enterkeyhint="next"
+          @keydown="nextFieldOnEnter"
         />
         <input
           :id="`${idPrefix}-r-${i}`"
@@ -61,6 +64,8 @@ const label = computed(() => `Weight (${props.unit})`);
           :aria-label="`Set ${i + 1} reps`"
           @input="update(i, 'reps', ($event.target as HTMLInputElement).value)"
           @focus="select"
+          enterkeyhint="next"
+          @keydown="nextFieldOnEnter"
         />
         <button
           type="button"

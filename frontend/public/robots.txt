@@ -1,0 +1,3 @@
+# The app is behind sign-in; only the front page is worth indexing.
+User-agent: *
+Disallow: /api/

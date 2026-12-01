@@ -14,6 +14,8 @@ export default defineConfig({
         description: "Log your lifts and watch progressive overload add up.",
         theme_color: "#14161a",
         background_color: "#14161a",
+        id: "/",
+        scope: "/",
         display: "standalone",
         start_url: "/",
         icons: [

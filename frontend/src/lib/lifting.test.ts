@@ -76,6 +76,15 @@ describe("lifting math", () => {
 
 describe("search", () => {
   const bench = { name: "Incline Dumbbell Press", equipment: "Dumbbell", muscle_group: "Chest" };
+  it("finds machines by the words people use for them", () => {
+    const abductor = { name: "Hip Abductor", equipment: "Machine", muscle_group: "Legs" };
+    const adductor = { name: "Hip Adductor", equipment: "Machine", muscle_group: "Legs" };
+    expect(matches("outer thigh", abductor)).toBe(true);
+    expect(matches("outer thigh", adductor)).toBe(false);
+    expect(matches("inner thigh", adductor)).toBe(true);
+    expect(matches("inward", adductor)).toBe(true);
+  });
+
   it("matches every word in any order, across fields", () => {
     expect(matches("press incline", bench)).toBe(true);
     expect(matches("db chest", bench)).toBe(false);

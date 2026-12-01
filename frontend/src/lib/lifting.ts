@@ -199,11 +199,26 @@ export function relativeDay(iso: string, now = new Date()): string {
 }
 
 /** Every search word must appear in the exercise's name, equipment or muscle group. */
+// Other words gyms and people use for the same thing, so a search for "outer thigh" finds the
+// Hip Abductor. Matched against the exercise name; add more as they come up.
+const ALIASES: [RegExp, string][] = [
+  [/abductor/i, "outer thigh outward abduction"],
+  [/adductor/i, "inner thigh inward adduction"],
+  [/fly|pec deck/i, "pec deck chest fly"],
+  [/leg curl/i, "hamstring curl"],
+  [/leg extension/i, "quad extension"],
+  [/calf raise/i, "calves"],
+  [/pulldown/i, "pull down lat"],
+];
+
 export function matches(
   query: string,
   ex: { name: string; equipment: string; muscle_group: string },
 ): boolean {
-  const hay = `${ex.name} ${ex.equipment} ${ex.muscle_group}`.toLowerCase().replace(/-/g, " ");
+  const aliases = ALIASES.filter(([re]) => re.test(ex.name)).map(([, words]) => words);
+  const hay = `${ex.name} ${ex.equipment} ${ex.muscle_group} ${aliases.join(" ")}`
+    .toLowerCase()
+    .replace(/-/g, " ");
   return query
     .toLowerCase()
     .replace(/-/g, " ")
