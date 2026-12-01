@@ -112,6 +112,8 @@ class LogEntry(Base):
     # Picked by the app for each new entry, so a retried request (offline queue, lost reply)
     # returns the entry already saved instead of logging it twice. Unique per user when set.
     client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # The workout it was grouped into, if any (deleting the workout only ungroups it).
+    workout_id: Mapped[int | None] = mapped_column(ForeignKey("workout.id", ondelete="SET NULL"))
 
     exercise: Mapped[Exercise] = relationship()
     # Empty for a quick entry (every set the same). Otherwise one row per set, and the columns
@@ -129,6 +131,7 @@ class LogEntry(Base):
         CheckConstraint("reps BETWEEN 1 AND 1000", name="log_entry_reps"),
         CheckConstraint("sets BETWEEN 1 AND 100", name="log_entry_sets"),
         Index("log_entry_user_exercise_time", "user_id", "exercise_id", "performed_at"),
+        Index("log_entry_workout", "workout_id"),
         Index(
             "log_entry_user_client_id",
             "user_id",
@@ -156,3 +159,55 @@ class LogSet(Base):
         CheckConstraint("weight >= 0 AND weight <= 5000", name="log_set_weight"),
         CheckConstraint("reps BETWEEN 1 AND 1000", name="log_set_reps"),
     )
+
+
+class Routine(Base):
+    """A saved workout: exercises in the order they're done."""
+
+    __tablename__ = "routine"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    items: Mapped[list["RoutineExercise"]] = relationship(
+        order_by="RoutineExercise.position",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="selectin",
+    )
+
+    __table_args__ = (Index("routine_user", "user_id"),)
+
+
+class RoutineExercise(Base):
+    __tablename__ = "routine_exercise"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    routine_id: Mapped[int] = mapped_column(ForeignKey("routine.id", ondelete="CASCADE"))
+    # 1-based order within the routine.
+    position: Mapped[int] = mapped_column(Integer)
+    exercise_id: Mapped[int] = mapped_column(ForeignKey("exercise.id", ondelete="CASCADE"))
+
+    exercise: Mapped[Exercise] = relationship(lazy="selectin")
+
+    __table_args__ = (
+        UniqueConstraint("routine_id", "position", name="routine_exercise_position"),
+        CheckConstraint("position BETWEEN 1 AND 50", name="routine_exercise_position_range"),
+    )
+
+
+class Workout(Base):
+    """A named group of log entries from one session. Grouping is optional."""
+
+    __tablename__ = "workout"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(60))
+    # The routine it was started from, if any.
+    routine_id: Mapped[int | None] = mapped_column(ForeignKey("routine.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    __table_args__ = (Index("workout_user", "user_id"),)
