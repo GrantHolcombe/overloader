@@ -38,8 +38,8 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Lists:** `.list` with `.list-row` (title, `<small>` detail line, chevron).
 - **Day view** (Grant, 2026-12-01): one box per workout, headed with its name, then a "Not in a
   workout" box. Rows only share a box when they're in the same workout. Every row opens its
-  exercise, grouped or not; a workout's summary is opened from the "Workout summary" dropdown
-  above the boxes, never by changing what a row does.
+  exercise, grouped or not; a box's heading ("Workout · Push ›") opens that workout's summary,
+  never by changing what a row does.
 - **Summaries look the same** (Grant, 2026-12-01): the week summary and a workout page share
   `SummaryStats.vue` (2x2 stat cards; a "vs last week" line only when comparing),
   `MuscleHeatCard.vue` ("Acute load", as of the week's end or the workout's day) and

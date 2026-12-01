@@ -95,8 +95,8 @@ watch(
 );
 
 // The day in boxes: one per workout (rows only share a box when they're in the same workout),
-// then one for entries not in a workout. Every row opens its exercise; a workout's summary is
-// opened from the dropdown above, so a row does the same thing grouped or not.
+// then one for entries not in a workout. Every row opens its exercise; a box's heading opens that
+// workout's summary, so a row does the same thing grouped or not.
 const looseEntries = computed(() => splitDay(dayEntries.value).loose);
 const workoutBoxes = computed(() => {
   const names = new Map(dayWorkouts.value.map((w) => [w.id, w.name]));
@@ -106,11 +106,7 @@ const workoutBoxes = computed(() => {
     rows: byExercise(entries),
   }));
 });
-function viewWorkout(event: Event) {
-  const select = event.target as HTMLSelectElement;
-  if (select.value) router.push(`/workout/${select.value}`);
-  select.value = "";
-}
+
 const dayGroups = computed(() => {
   const groups = new Map<number, { exercise: Exercise; entries: LogEntry[] }>();
   for (const entry of looseEntries.value) {
@@ -223,9 +219,9 @@ function toggleEquipment(type: string) {
           <RouterLink to="/summary" class="btn btn-ghost link">This week</RouterLink>
           <button type="button" class="btn btn-ghost link" @click="openDay(today())">View a day</button>
         </span>
-        <button v-else type="button" class="btn btn-ghost link" @click="openDay(null)">
-          Back to recent
-        </button>
+        <span v-else class="links">
+          <button type="button" class="btn btn-ghost link" @click="openDay(null)">Back to recent</button>
+        </span>
       </div>
 
       <template v-if="viewDay">
@@ -256,17 +252,12 @@ function toggleEquipment(type: string) {
         </DateField>
         <p v-if="dayError" class="error" role="alert">{{ dayError }}</p>
         <p v-else-if="dayLoading && !dayEntries.length" class="muted">Loading…</p>
-        <div v-if="workoutBoxes.length" class="workout-pick">
-          <label class="label" for="day-workout">Workout summary</label>
-          <select id="day-workout" class="input" @change="viewWorkout">
-            <option value="">Choose a workout to view…</option>
-            <option v-for="w in workoutBoxes" :key="w.id" :value="w.id">
-              {{ w.name }} · {{ w.rows.length }} {{ w.rows.length === 1 ? "exercise" : "exercises" }}
-            </option>
-          </select>
-        </div>
         <section v-for="w in workoutBoxes" :key="w.id" class="day-box" :aria-label="`Workout: ${w.name}`">
-          <h3 class="box-title"><span class="tag">Workout</span>{{ w.name }}</h3>
+          <h3 class="box-title">
+            <RouterLink :to="`/workout/${w.id}`" class="box-link">
+              <span class="tag">Workout</span>{{ w.name }}<span class="chev" aria-hidden="true">›</span>
+            </RouterLink>
+          </h3>
           <ul class="list">
             <li v-for="row in w.rows" :key="row.exercise.id">
               <RouterLink :to="`/exercise/${row.exercise.id}`" class="list-row">
@@ -377,11 +368,18 @@ function toggleEquipment(type: string) {
   display: flex;
   gap: 8px;
 }
-.workout-pick {
-  margin-top: 12px;
-}
 .day-box {
   margin-top: 12px;
+}
+.box-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.chev {
+  margin-left: 6px;
 }
 .box-title {
   font-size: 0.9rem;
