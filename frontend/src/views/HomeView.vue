@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import DateField from "../components/DateField.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
+import MuscleHeatCard from "../components/MuscleHeatCard.vue";
 import { api, type Exercise, type ExerciseFields, type RecentExercise } from "../lib/api";
 import {
   dayRange,
@@ -162,6 +163,8 @@ function toggleEquipment(type: string) {
     <button type="button" class="btn btn-ghost add" @click="openCreate">
       + New custom exercise
     </button>
+
+    <MuscleHeatCard v-if="!loading && !error && !searching && !viewDay" />
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="loading" class="muted">Loading…</p>

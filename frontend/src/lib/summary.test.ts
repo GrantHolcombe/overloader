@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayKey } from "./lifting";
-import { compact, formatWeek, signed, summarizeWeek, totals, weekStart, type SummaryEntry } from "./summary";
+import { agoLabel, compact, daysBetween, formatWeek, muscleHeat, signed, summarizeWeek, totals, weekStart, type SummaryEntry } from "./summary";
 
 let id = 0;
 // Noon local time on a day, so the entry lands on that local day in any time zone.
@@ -117,5 +117,38 @@ describe("formatting", () => {
   it("shortens only big volumes", () => {
     expect(compact(8450)).toBe((8450).toLocaleString());
     expect(compact(124_300)).not.toContain("124,300");
+  });
+});
+
+describe("muscleHeat", () => {
+  const today = "2026-11-27";
+  const heat = (entries: SummaryEntry[]) =>
+    Object.fromEntries(muscleHeat(entries, today).map((h) => [h.group, h]));
+
+  it("fades each group by days since it was last trained", () => {
+    const h = heat([
+      entry("2026-11-27", "Curl", "Arms"),
+      entry("2026-11-25", "Squat", "Legs"),
+      entry("2026-11-22", "Bench Press", "Chest"), // 5 days: faded out
+      entry("2026-11-26", "Squat", "Legs"), // the most recent one counts
+    ]);
+    expect(h.Arms).toMatchObject({ daysAgo: 0, intensity: 1 });
+    expect(h.Legs).toMatchObject({ daysAgo: 1, intensity: 0.8 });
+    expect(h.Chest).toMatchObject({ daysAgo: 5, intensity: 0 });
+    expect(h.Core).toMatchObject({ daysAgo: null, intensity: 0 });
+  });
+
+  it("tints every group at half strength for full body, ignores Other", () => {
+    const h = heat([entry("2026-11-27", "Burpee", "Full body"), entry("2026-11-27", "Arms", "Other"), entry("2026-11-27", "Curl", "Arms")]);
+    expect(h.Back).toMatchObject({ intensity: 0.5, viaFullBody: true, daysAgo: 0 });
+    expect(h.Arms).toMatchObject({ intensity: 1, viaFullBody: false });
+  });
+
+  it("labels recency in words", () => {
+    expect([0, 1, 3, 5, null].map(agoLabel)).toEqual(["Today", "Yesterday", "3 days ago", "Not in 5+ days", "Not in 5+ days"]);
+  });
+
+  it("counts calendar days across a month", () => {
+    expect(daysBetween("2026-11-30", "2026-12-02")).toBe(2);
   });
 });
