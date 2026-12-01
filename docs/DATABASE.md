@@ -10,6 +10,12 @@ erDiagram
     app_user ||--o{ exercise : "creates (custom)"
     log_entry ||--o{ log_set : "per-set detail"
     exercise ||--o{ log_entry : "logged as"
+    app_user ||--o{ workout : groups
+    workout |o--o{ log_entry : "grouped in"
+    app_user ||--o{ routine : saves
+    routine ||--o{ routine_exercise : "in order"
+    exercise ||--o{ routine_exercise : "listed in"
+    routine |o--o{ workout : "started"
 
     app_user {
         int id PK
@@ -46,6 +52,26 @@ erDiagram
         int sets "1-100"
         timestamptz performed_at
         uuid client_id "app-picked; unique per user when set"
+        int workout_id FK "optional group; SET NULL"
+    }
+    workout {
+        int id PK
+        int user_id FK "cascade delete"
+        varchar name "1-60"
+        int routine_id FK "started from; SET NULL"
+        timestamptz created_at
+    }
+    routine {
+        int id PK
+        int user_id FK "cascade delete"
+        varchar name "1-60"
+        timestamptz created_at
+    }
+    routine_exercise {
+        int id PK
+        int routine_id FK "cascade delete"
+        int position "1-50, unique per routine"
+        int exercise_id FK "cascade delete"
     }
     log_set {
         int id PK
@@ -90,3 +116,8 @@ erDiagram
   reps / sets become a summary the API maintains: the heaviest set's weight and reps (the first
   one if several tie) and the number of sets. Charts and records use the sets themselves (top
   weight, best est. 1RM of any set, volume summed over sets).
+- **workout / routine** (migration `0007`): a *workout* is an optional, named group of a session's
+  entries (`log_entry.workout_id`, `ON DELETE SET NULL`, so deleting a workout only ungroups). A
+  *routine* is a saved list of exercises in order (`routine_exercise.position`, the same exercise
+  may repeat); starting one creates an empty workout with `routine_id`, and entries logged from it
+  join that workout. Removing a custom exercise removes it from routines.

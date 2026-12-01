@@ -6,8 +6,9 @@ import EditEntryDialog, { type EntryPatch } from "../components/EditEntryDialog.
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
 import SetsEditor from "../components/SetsEditor.vue";
 import Stepper from "../components/Stepper.vue";
-import { useRouter } from "vue-router";
-import { api, ApiError, type Exercise, type ExerciseFields } from "../lib/api";
+import { useRoute, useRouter } from "vue-router";
+import { api, ApiError, type Exercise, type ExerciseFields, type Workout } from "../lib/api";
+import { nextStep, routineSteps } from "../lib/workout";
 import { enqueue, isRetryable, newClientId, outbox, pendingEntries, remove } from "../lib/outbox";
 import {
   atDay,
@@ -35,6 +36,25 @@ import { session } from "../lib/session";
 
 const props = defineProps<{ id: number }>();
 const router = useRouter();
+const route = useRoute();
+
+// Opened from a workout (?workout=12, e.g. following a routine): logs join it, and a banner
+// shows the workout and what's next.
+const workoutId = computed(() => Number(route.query.workout) || null);
+const workout = ref<Workout>();
+async function loadWorkout() {
+  if (!workoutId.value) return;
+  try {
+    workout.value = await api.workout(workoutId.value);
+  } catch {
+    // Offline: logging still works; the banner just waits.
+  }
+}
+const nextInWorkout = computed(() => {
+  const w = workout.value;
+  if (!w?.routine_exercises.length) return undefined;
+  return nextStep(routineSteps(w.routine_exercises, w.entries));
+});
 
 // Back to wherever this was opened from (the home screen, a day view, search), or home when
 // the page was opened directly.
@@ -169,6 +189,7 @@ onMounted(async () => {
   } catch (e) {
     error.value = (e as Error).message;
   }
+  loadWorkout();
 });
 
 // A queued entry just synced: reload the history so it shows with its real id.
@@ -194,6 +215,7 @@ async function save() {
       // When it was lifted, not when it reaches the server (it may wait in the queue).
       performed_at: isToday.value ? new Date().toISOString() : atDay(logDay.value),
       client_id: newClientId(),
+      ...(workoutId.value ? { workout_id: workoutId.value } : {}),
     };
     let entry: LogEntry;
     try {
@@ -210,6 +232,7 @@ async function save() {
       return;
     }
     logs.value = sortLogs([entry, ...logs.value]);
+    loadWorkout();
     const set = records.value.get(entry.id);
     if (set) showToast(`New PR! ${recordText(set)}`, "pr");
     else showToast(isToday.value ? "Logged" : `Logged for ${formatDay(logDay.value)}`);
@@ -340,6 +363,24 @@ const time = (iso: string) =>
     <p v-if="exercise?.retired" class="muted retired">
       No longer in the exercise list. Your history is kept, and you can still log it here.
     </p>
+
+    <div v-if="workoutId && workout" class="in-workout" aria-live="polite">
+      <RouterLink :to="`/workout/${workoutId}`" class="workout-link">
+        <small class="muted">Workout</small>
+        <strong>{{ workout.name }}</strong>
+      </RouterLink>
+      <RouterLink
+        v-if="nextInWorkout && nextInWorkout.exercise.id !== id"
+        :to="`/exercise/${nextInWorkout.exercise.id}?workout=${workoutId}`"
+        class="btn btn-ghost next"
+        replace
+      >
+        Next: {{ nextInWorkout.exercise.name }} ›
+      </RouterLink>
+      <RouterLink v-else-if="workout.routine_exercises.length && !nextInWorkout" :to="`/workout/${workoutId}`" class="btn btn-ghost next" replace>
+        Done · see workout ›
+      </RouterLink>
+    </div>
 
     <section class="card last" aria-live="polite">
       <template v-if="last">
@@ -494,6 +535,34 @@ const time = (iso: string) =>
 <style scoped>
 .sub {
   margin: -8px 0 16px;
+}
+.in-workout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -6px 0 12px;
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent);
+  background: var(--surface);
+}
+.workout-link {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.workout-link small {
+  font-size: 0.75rem;
+}
+.next {
+  color: var(--accent);
+  font-size: 0.9rem;
+  min-height: 44px;
+  padding: 0 10px;
+  text-align: right;
 }
 .retired {
   margin: -8px 0 16px;

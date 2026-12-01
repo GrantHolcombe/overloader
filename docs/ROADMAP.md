@@ -41,7 +41,12 @@ billing in Phase 2:
    front/back body outline (original SVG, `components/BodyMap.vue`) with each group shaded by
    days since it was trained, fading to nothing over 5 days. Full-body exercises tint every
    group at half strength; "Other" is ignored. A list beside it says the same in words.
-5. Routines: saved workouts you log in order (Pro)
+5. [x] Routines and workouts (2026-12-01):
+   - **Workouts:** in the day view, "Group into a workout" names a set of the day's exercises;
+     `/workout/:id` shows its summary (exercises, sets, reps, volume, muscle groups, duration).
+     Grouping is free; the per-workout summary is Pro (Grant, 2026-11-30), ungated until billing.
+   - **Routines (Pro):** saved exercise lists in order (`/routines`). Start one to get a workout
+     with "Next: …" through each exercise; logs made from it join the workout.
 6. Plate calculator and warm-up set suggestions (Pro)
 7. On hold until there are other users: merge two catalog exercises (move everyone's logs,
    retire the duplicate); "suggest for everyone" (promote a popular custom exercise)

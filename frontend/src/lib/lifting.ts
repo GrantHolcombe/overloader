@@ -18,6 +18,8 @@ export interface LogEntry {
   /** Empty for a quick entry (every set the same weight and reps). */
   set_details: SetValues[];
   performed_at: string;
+  /** The workout it's grouped into, if any. */
+  workout_id?: number | null;
 }
 
 export type Metric = "top" | "e1rm" | "volume";

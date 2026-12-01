@@ -16,6 +16,18 @@ export const router = createRouter({
       component: () => import("./views/ProgressView.vue"),
       props: (route) => ({ id: Number(route.params.id) }),
     },
+    {
+      path: "/workout/:id",
+      component: () => import("./views/WorkoutView.vue"),
+      props: (route) => ({ id: Number(route.params.id) }),
+    },
+    { path: "/routines", component: () => import("./views/RoutinesView.vue") },
+    {
+      path: "/routines/:id",
+      component: () => import("./views/RoutineEditView.vue"),
+      // "new" makes a routine; a number edits one.
+      props: (route) => ({ id: route.params.id === "new" ? null : Number(route.params.id) }),
+    },
     { path: "/summary", component: () => import("./views/SummaryView.vue") },
     { path: "/settings", component: () => import("./views/SettingsView.vue") },
     { path: "/:pathMatch(.*)*", redirect: "/" },

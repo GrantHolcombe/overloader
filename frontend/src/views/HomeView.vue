@@ -3,8 +3,10 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import DateField from "../components/DateField.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
+import GroupWorkoutDialog from "../components/GroupWorkoutDialog.vue";
 import MuscleHeatCard from "../components/MuscleHeatCard.vue";
-import { api, type Exercise, type ExerciseFields, type RecentExercise } from "../lib/api";
+import { api, type Exercise, type ExerciseFields, type RecentExercise, type Workout } from "../lib/api";
+import { splitDay } from "../lib/workout";
 import {
   dayRange,
   formatDay,
@@ -59,6 +61,8 @@ const viewDay = computed(() => {
   return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today() ? day : null;
 });
 const dayEntries = ref<(LogEntry & { exercise: Exercise })[]>([]);
+// The day's workouts (names come from the workouts themselves).
+const dayWorkouts = ref<Workout[]>([]);
 const dayLoading = ref(false);
 const dayError = ref("");
 
@@ -75,7 +79,13 @@ watch(
     try {
       const [start, end] = dayRange(day);
       const entries = await api.logsBetween(start, end);
-      if (viewDay.value === day) dayEntries.value = entries; // ignore a slower, older answer
+      const ids = splitDay(entries).workouts.map((w) => w.id);
+      const workouts = await Promise.all(ids.map((id) => api.workout(id)));
+      if (viewDay.value === day) {
+        // ignore a slower, older answer
+        dayEntries.value = entries;
+        dayWorkouts.value = workouts;
+      }
     } catch (e) {
       dayError.value = (e as Error).message;
     } finally {
@@ -85,16 +95,35 @@ watch(
   { immediate: true },
 );
 
-// One row per exercise, in the order it was first done that day.
+// Entries not in a workout, as one row per exercise in the order first done that day.
+const looseEntries = computed(() => splitDay(dayEntries.value).loose);
 const dayGroups = computed(() => {
   const groups = new Map<number, { exercise: Exercise; entries: LogEntry[] }>();
-  for (const entry of dayEntries.value) {
+  for (const entry of looseEntries.value) {
     const group = groups.get(entry.exercise.id) ?? { exercise: entry.exercise, entries: [] };
     group.entries.push(entry);
     groups.set(entry.exercise.id, group);
   }
   return [...groups.values()];
 });
+
+// Group some of the day's ungrouped exercises into a workout.
+const grouping = ref(false);
+const groupBusy = ref(false);
+const groupError = ref("");
+async function groupWorkout(name: string, entryIds: number[]) {
+  groupBusy.value = true;
+  groupError.value = "";
+  try {
+    const workout = await api.createWorkout({ name, entry_ids: entryIds });
+    grouping.value = false;
+    router.push(`/workout/${workout.id}`);
+  } catch (e) {
+    groupError.value = (e as Error).message;
+  } finally {
+    groupBusy.value = false;
+  }
+}
 
 const creating = ref(false);
 const saving = ref(false);
@@ -131,6 +160,12 @@ function toggleEquipment(type: string) {
     <header class="topbar">
       <img src="/favicon.svg" alt="" width="36" height="36" class="logo" />
       <h1>Overloader</h1>
+      <RouterLink to="/routines" class="btn btn-ghost icon-btn" aria-label="Routines">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M9 6h11M9 12h11M9 18h11" />
+          <path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3" />
+        </svg>
+      </RouterLink>
       <RouterLink to="/settings" class="btn btn-ghost icon-btn" aria-label="Settings">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
@@ -208,8 +243,19 @@ function toggleEquipment(type: string) {
           </button>
         </DateField>
         <p v-if="dayError" class="error" role="alert">{{ dayError }}</p>
-        <p v-else-if="dayLoading && !dayGroups.length" class="muted">Loading…</p>
-        <ul v-else-if="dayGroups.length" class="list day-list">
+        <p v-else-if="dayLoading && !dayEntries.length" class="muted">Loading…</p>
+        <ul v-if="dayWorkouts.length" class="list day-list">
+          <li v-for="w in dayWorkouts" :key="w.id">
+            <RouterLink :to="`/workout/${w.id}`" class="list-row">
+              <span class="grow">
+                <span class="tag">Workout</span>{{ w.name }}
+                <small>{{ [...new Set(w.entries.map((e) => e.exercise.name))].join(" · ") }}</small>
+              </span>
+              <span aria-hidden="true" class="muted">›</span>
+            </RouterLink>
+          </li>
+        </ul>
+        <ul v-if="dayGroups.length" class="list day-list">
           <li v-for="g in dayGroups" :key="g.exercise.id">
             <RouterLink :to="`/exercise/${g.exercise.id}`" class="list-row">
               <span class="grow">
@@ -220,7 +266,17 @@ function toggleEquipment(type: string) {
             </RouterLink>
           </li>
         </ul>
-        <p v-else class="muted">Nothing logged on {{ formatDay(viewDay) }}.</p>
+        <button
+          v-if="dayGroups.length"
+          type="button"
+          class="btn btn-ghost add"
+          @click="(groupError = ''), (grouping = true)"
+        >
+          + Group into a workout
+        </button>
+        <p v-if="!dayLoading && !dayError && !dayEntries.length" class="muted">
+          Nothing logged on {{ formatDay(viewDay) }}.
+        </p>
       </template>
 
       <ul v-else class="list">
@@ -257,6 +313,14 @@ function toggleEquipment(type: string) {
       </div>
     </template>
 
+    <GroupWorkoutDialog
+      :open="grouping"
+      :entries="looseEntries"
+      :busy="groupBusy"
+      :error="groupError"
+      @save="groupWorkout"
+      @cancel="grouping = false"
+    />
     <ExerciseFormDialog
       :open="creating"
       :initial-name="query"
