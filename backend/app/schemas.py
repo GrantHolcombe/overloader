@@ -14,6 +14,7 @@ from pydantic import (
 )
 
 Unit = Literal["lb", "kg"]
+LogMode = Literal["quick", "sets"]
 
 
 class CodeRequest(BaseModel):
@@ -30,6 +31,7 @@ class UserOut(BaseModel):
     id: int
     email: str
     unit: Unit
+    log_mode: LogMode
 
 
 class TokenOut(BaseModel):
@@ -38,7 +40,10 @@ class TokenOut(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    unit: Unit
+    """Settings; omitted fields stay as they are."""
+
+    unit: Unit | None = None
+    log_mode: LogMode | None = None
 
 
 # The choices for custom exercises and the values catalog/exercises.csv may use, so the app's

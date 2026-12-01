@@ -36,6 +36,10 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Stepper** (`components/Stepper.vue`): − / value / + for weight, reps, sets. Weight steps
   5 lb or 2.5 kg.
 - **Lists:** `.list` with `.list-row` (title, `<small>` detail line, chevron).
+- **Toggle switch** (Settings, "Log per set by default"): the whole row is one
+  `role="switch"` button with `aria-checked`, a bold label and a muted explanation, and the
+  switch on the right (accent when on). Use it for on/off settings; the segmented control is for
+  choosing between named options.
 - **Chips** for filters, **segmented** control for 2–3 exclusive options; both use
   `aria-pressed`.
 - **Code entry** (`components/CodeInput.vue`, ported from Setups.Bike): one box per digit.

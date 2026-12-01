@@ -28,9 +28,14 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     unit: Mapped[str] = mapped_column(String(2), server_default="lb")
+    # How the Exercise screen opens for an exercise with no history: quick or per set.
+    log_mode: Mapped[str] = mapped_column(String(5), server_default="quick")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    __table_args__ = (CheckConstraint("unit IN ('lb', 'kg')", name="app_user_unit"),)
+    __table_args__ = (
+        CheckConstraint("unit IN ('lb', 'kg')", name="app_user_unit"),
+        CheckConstraint("log_mode IN ('quick', 'sets')", name="app_user_log_mode"),
+    )
 
 
 class EmailLoginCode(Base):

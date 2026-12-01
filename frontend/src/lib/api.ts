@@ -1,6 +1,6 @@
 import type { LogEntry, SetValues, Unit } from "./lifting";
 import type { QueuedLog, SendResult } from "./outbox";
-import { session, signOut, type User } from "./session";
+import { session, signOut, type LogMode, type User } from "./session";
 
 // Empty in dev (Vite proxies /api to FastAPI). Set VITE_API_BASE when the API lives elsewhere.
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -96,6 +96,8 @@ export const api = {
       body: { email, code },
     }),
   setUnit: (unit: Unit) => request<User>("/api/me", { method: "PATCH", body: { unit } }),
+  setLogMode: (log_mode: LogMode) =>
+    request<User>("/api/me", { method: "PATCH", body: { log_mode } }),
   exercises: () => request<Exercise[]>("/api/exercises"),
   exercise: (id: number) => request<Exercise>(`/api/exercises/${id}`),
   createExercise: (body: ExerciseFields) =>

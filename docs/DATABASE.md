@@ -15,6 +15,7 @@ erDiagram
         int id PK
         varchar email UK "lower-cased; the identity"
         varchar unit "lb | kg, display unit"
+        varchar log_mode "quick | sets, how new exercises open"
         timestamptz created_at
     }
     email_login_code {
@@ -57,7 +58,8 @@ erDiagram
 
 ## Notes
 
-- **app_user**: created on first successful sign-in. No name or password is stored.
+- **app_user**: created on first successful sign-in. No name or password is stored. `log_mode`
+  (migration `0006`) is the Settings choice for how an exercise with no history opens.
 - **email_login_code**: not linked to `app_user`, because a code can be requested before the
   account exists. Rows older than a day are deleted whenever a new code is requested. The same
   table backs the rate limits (3 per address per 15 minutes, 10 per day, 10 per IP per hour).

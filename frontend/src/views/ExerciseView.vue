@@ -52,7 +52,8 @@ const toastKind = ref<"ok" | "pr">("ok");
 const unit = computed(() => session.user?.unit ?? "lb");
 
 // Quick: one weight x reps, done for every set. Per set: each set has its own weight and reps.
-const mode = ref<"quick" | "sets">("quick");
+// A new exercise opens in the mode chosen in Settings; with history, last time's mode wins.
+const mode = ref<"quick" | "sets">(session.user?.log_mode ?? "quick");
 const weight = ref(0);
 const reps = ref(8);
 const sets = ref(3);
@@ -138,18 +139,26 @@ const NUDGE = { beat: "Beats last time", match: "Matches last time", below: "Bel
 
 function prefill() {
   // Start from last time, so matching it is one tap and beating it is two.
-  // A per-set last time starts the form in per-set mode with the same sets.
+  // Last time's mode wins: a per-set last time opens per set with the same sets, a quick one
+  // opens quick. With no history, the mode from Settings applies (see `mode` above).
   const prev = last.value;
-  if (!prev) return;
-  weight.value = round(convert(prev.weight, prev.unit, unit.value));
-  reps.value = prev.reps;
-  sets.value = prev.sets;
-  if (prev.set_details.length) {
-    setRows.value = prev.set_details.map((x) => ({
-      weight: round(convert(x.weight, prev.unit, unit.value)),
-      reps: x.reps,
-    }));
-    mode.value = "sets";
+  if (prev) {
+    weight.value = round(convert(prev.weight, prev.unit, unit.value));
+    reps.value = prev.reps;
+    sets.value = prev.sets;
+    if (prev.set_details.length) {
+      setRows.value = prev.set_details.map((x) => ({
+        weight: round(convert(x.weight, prev.unit, unit.value)),
+        reps: x.reps,
+      }));
+      mode.value = "sets";
+      return;
+    }
+    mode.value = "quick";
+  }
+  if (mode.value === "sets") {
+    // Opening per set with nothing to copy: start with the quick defaults as rows.
+    setRows.value = setsOf({ weight: weight.value, unit: unit.value, reps: reps.value, sets: sets.value });
   }
 }
 

@@ -71,3 +71,15 @@ def test_change_unit(client, signed_in):
     headers = signed_in()
     assert client.patch("/api/me", json={"unit": "kg"}, headers=headers).json()["unit"] == "kg"
     assert client.patch("/api/me", json={"unit": "stone"}, headers=headers).status_code == 422
+
+
+def test_default_log_mode(client, signed_in):
+    headers = signed_in()
+    assert client.get("/api/me", headers=headers).json()["log_mode"] == "quick"
+
+    me = client.patch("/api/me", json={"log_mode": "sets"}, headers=headers).json()
+    assert (me["log_mode"], me["unit"]) == ("sets", "lb")  # unit untouched
+
+    me = client.patch("/api/me", json={"unit": "kg"}, headers=headers).json()
+    assert (me["log_mode"], me["unit"]) == ("sets", "kg")  # mode untouched
+    assert client.patch("/api/me", json={"log_mode": "fast"}, headers=headers).status_code == 422
