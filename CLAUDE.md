@@ -27,9 +27,15 @@
   pasted into the dashboard) at overloader.hiregrant.today until the final domain: `/api/*` goes to
   the Lambda Function URL with the origin secret and `X-Client-IP`, everything else to the S3
   bucket from `infra/web.yaml`.
+- **Tests ship with the feature, not after it** (Grant, 2026-12-01). Every change adds or updates:
+  - API behavior: pytest in `backend/tests/` (real Postgres).
+  - Logic: `frontend/src/lib/*.test.ts` (vitest, Node).
+  - A component's behavior: `frontend/src/components/*.test.ts` (Vue Test Utils + happy-dom).
+  - A user-facing flow: Playwright in `frontend/e2e/` (see its README), using roles and labels.
 - Before pushing: `ruff check . && ruff format --check . && pytest` in `backend/` (pytest needs
-  `TEST_DATABASE_URL`, a database it may wipe) and `npm test && npm run build` in `frontend/`.
-  CI (`.github/workflows/checks.yml`) runs the same.
+  `TEST_DATABASE_URL`, a database it may wipe), and `npm test && npm run build && npm run e2e` in
+  `frontend/` (e2e uses the same test database; don't run both at once). CI
+  (`.github/workflows/checks.yml`) runs all of it: jobs api, image, web and e2e.
 - The API runs on AWS Lambda as a container image (Lambda Web Adapter + uvicorn, ARM64,
   us-west-2 next to Neon) behind a Function URL, with Cloudflare in front. Keep the app
   host-agnostic (no Lambda-specific code), so the same image can move to Fargate or Fly.io.

@@ -1,6 +1,7 @@
 """Sends sign-in codes through Resend, or prints them in dev when no key is set."""
 
 import logging
+from pathlib import Path
 
 import httpx
 
@@ -19,6 +20,11 @@ def send_code(email: str, code: str, minutes: int) -> None:
         if settings.env == "dev":
             # Dev only: the code is a credential, so production never logs it.
             print(f"\n  DEV sign-in code for {email}: {code}\n", flush=True)
+            if settings.dev_code_dir:
+                # For the Playwright tests (see config.dev_code_dir).
+                folder = Path(settings.dev_code_dir)
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / f"{email}.txt").write_text(code)
             return
         raise EmailError("RESEND_API_KEY is not set")
 

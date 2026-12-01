@@ -25,3 +25,7 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 .claude/worktrees/
+# Playwright
+frontend/e2e/.codes/
+frontend/test-results/
+frontend/playwright-report/

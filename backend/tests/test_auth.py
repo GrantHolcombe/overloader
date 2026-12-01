@@ -83,3 +83,26 @@ def test_default_log_mode(client, signed_in):
     me = client.patch("/api/me", json={"unit": "kg"}, headers=headers).json()
     assert (me["log_mode"], me["unit"]) == ("sets", "kg")  # mode untouched
     assert client.patch("/api/me", json={"log_mode": "fast"}, headers=headers).status_code == 422
+
+
+def test_dev_code_file_only_in_dev(tmp_path, monkeypatch):
+    """The Playwright tests read codes from DEV_CODE_DIR; any other ENV never writes one."""
+    from app.config import get_settings
+    from app.email import EmailError, send_code
+
+    monkeypatch.setenv("DEV_CODE_DIR", str(tmp_path))
+    monkeypatch.setenv("ENV", "dev")
+    get_settings.cache_clear()
+    send_code("e2e@example.com", "123456", 10)
+    assert (tmp_path / "e2e@example.com.txt").read_text() == "123456"
+
+    monkeypatch.setenv("ENV", "production")
+    get_settings.cache_clear()
+    (tmp_path / "e2e@example.com.txt").unlink()
+    try:
+        send_code("e2e@example.com", "654321", 10)
+    except EmailError:
+        pass
+    assert not (tmp_path / "e2e@example.com.txt").exists()
+    monkeypatch.undo()
+    get_settings.cache_clear()

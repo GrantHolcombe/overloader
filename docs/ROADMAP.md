@@ -37,7 +37,7 @@ billing in Phase 2:
    `/summary`, with days trained, sets, volume and exercises, plus sets and volume per muscle
    group, each against the week before. Weeks run Monday to Sunday; ‹ › steps back through past
    weeks. The math is in `lib/summary.ts` for the heat map to reuse.
-4. [x] Muscle-group heat map (Pro, 2026-12-01): "Trained recently" on the home screen, a
+4. [x] Muscle-group heat map (Pro, 2026-12-01): "Acute load" on the home screen, a
    front/back body outline (original SVG, `components/BodyMap.vue`) with each group shaded by
    days since it was trained, fading to nothing over 5 days. Full-body exercises tint every
    group at half strength; "Other" is ignored. A list beside it says the same in words.

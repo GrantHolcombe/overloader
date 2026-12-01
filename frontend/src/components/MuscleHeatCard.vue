@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// "Trained recently": the body outline shaded by how recently each muscle group was trained
+// "Acute load": the body outline shaded by how recently each muscle group was trained
 // (fading over FADE_DAYS), with the same information as a list for anyone who can't rely on the
-// colors. Pro in the plan; ungated until billing (ROADMAP.md). Taps through to the week summary.
+// colors. Pro in the plan; ungated until billing (ROADMAP.md).
 import { computed, onMounted, ref } from "vue";
 import BodyMap from "./BodyMap.vue";
 import { api } from "../lib/api";
@@ -54,7 +54,7 @@ const rows = computed(() =>
 <template>
   <section v-if="loaded && entries.length" class="card heat" aria-labelledby="heat-title">
     <div class="head">
-      <h2 id="heat-title">Trained recently</h2>
+      <h2 id="heat-title">Acute load</h2>
       <button
         type="button"
         class="toggle"
@@ -68,7 +68,6 @@ const rows = computed(() =>
           <path d="M7 8.5h10a1.5 1.5 0 0 1 1.5 1.7l-.8 5a1 1 0 0 1-1 .8H16l-.6 5.5a1.2 1.2 0 0 1-1.2 1H9.8a1.2 1.2 0 0 1-1.2-1L8 16h-.7a1 1 0 0 1-1-.8l-.8-5A1.5 1.5 0 0 1 7 8.5Z" />
         </svg>
       </button>
-      <RouterLink to="/summary" class="link">This week ›</RouterLink>
     </div>
     <div class="layout" :class="{ 'no-map': !shown }">
       <BodyMap v-if="shown" :heat="shading" />
@@ -120,13 +119,6 @@ const rows = computed(() =>
 .toggle:focus-visible {
   outline: 3px solid var(--accent);
   border-radius: 6px;
-}
-.link {
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 600;
-  text-decoration: none;
-  padding: 8px 0 8px 8px;
 }
 .layout {
   display: grid;

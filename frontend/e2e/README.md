@@ -1,0 +1,46 @@
+# Browser tests (Playwright)
+
+Real browser, real API, real Postgres. They check the flows people actually use, the way a
+person would: finding buttons and fields by their names and labels, not CSS classes.
+
+```
+npm run e2e        # from frontend/; all tests, desktop + a phone-size smoke test
+npm run e2e:ui     # Playwright's UI: watch, pick and re-run tests
+```
+
+## How a run works
+
+- `playwright.config.ts` starts its **own** servers, so your dev servers (:8000 / :5180) and the
+  dev database are never touched:
+  - **API on :8100** against `TEST_DATABASE_URL` (from `backend/.env` or the environment), the
+    same disposable database pytest uses. Don't run pytest and the e2e tests at the same time:
+    pytest wipes that database.
+  - **Vite on :5190**, proxying `/api` to :8100.
+- `global-setup.ts` migrates that database and syncs the catalog first, like a deploy.
+- **Signing in:** the test API runs with `ENV=dev` and `DEV_CODE_DIR=e2e/.codes`, so each
+  sign-in code is also written to a file the test reads (`signIn()` in `fixtures.ts`). Only
+  `ENV=dev` does this; production never prints or stores a code.
+- Every test signs in as a **brand-new user**, so tests run in parallel and never see each
+  other's data. Each also sends its own made-up client IP, so the per-IP sign-in limit doesn't
+  trip.
+- **Console errors fail the test** (`fixtures.ts`): any browser console error or warning, or an
+  uncaught exception. Allow one on purpose with `allowConsole(/pattern/)` in that test, with a
+  comment saying why (see the wrong-code test).
+- Locally the tests use your installed **Chrome** (no browser download). CI installs Playwright's
+  Chromium and runs them in the `e2e` job of `.github/workflows/checks.yml`; on failure, the
+  report and traces are uploaded as an artifact (`npx playwright show-trace <trace.zip>`).
+
+## What's covered
+
+| Spec | Flow |
+| --- | --- |
+| `smoke.spec.ts` (desktop + phone) | sign in with an emailed code, sign out; a wrong code is refused |
+| `logging.spec.ts` | log a lift, PR on beating it, Acute load and the week summary; Enter moves fields without logging; "log per set by default"; logging offline, then syncing once |
+| `workouts.spec.ts` | build a routine, start it, log through it with "Next"; group a day into a workout, then ungroup |
+
+## Adding tests
+
+Every new feature gets its tests in the same change (see CLAUDE.md): logic in
+`src/lib/*.test.ts`, a component's behavior in `src/components/*.test.ts`, and the user-facing
+flow here. Prefer `getByRole` / `getByLabel` with the visible name; if a test can't find
+something that way, a screen reader probably can't either.

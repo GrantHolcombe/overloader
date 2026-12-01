@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     # header. Cloudflare adds it, so calling the Lambda Function URL directly gets a 403 and the
     # client IP header above can't be forged by skipping Cloudflare.
     origin_secret: str | None = None
+    # Dev only (ignored unless ENV=dev): also write each sign-in code to <dir>/<email>.txt, so the
+    # Playwright tests can sign in. Production never prints or stores a code.
+    dev_code_dir: str | None = None
 
     @property
     def sqlalchemy_url(self) -> str:
