@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import InstallHelpDialog from "../components/InstallHelpDialog.vue";
+import { installOption, promptInstall } from "../lib/install";
 import { useRouter } from "vue-router";
 import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
@@ -27,6 +29,15 @@ async function toggleLogMode() {
   } catch (e) {
     error.value = (e as Error).message;
   }
+}
+
+// Install: the browser's own prompt where there is one, Safari's steps on iPhone, and nothing
+// once the app is installed (or in a browser that can't install it).
+const installAs = computed(() => installOption());
+const showingIosHelp = ref(false);
+async function installApp() {
+  if (installAs.value === "prompt") await promptInstall();
+  else showingIosHelp.value = true;
 }
 
 function leave() {
@@ -72,12 +83,20 @@ function leave() {
         <p v-if="error" class="error" role="alert">{{ error }}</p>
       </div>
 
+      <div v-if="installAs">
+        <button type="button" class="btn btn-block" @click="installApp">
+          {{ installAs === "ios" ? "Add to Home Screen" : "Install the app" }}
+        </button>
+        <p class="muted small">Opens full screen like an app, works offline, and you stay signed in.</p>
+      </div>
+
       <div class="card">
         <span class="muted">Signed in as</span>
         <div>{{ session.user?.email }}</div>
       </div>
       <button class="btn btn-block" @click="leave">Sign out</button>
     </section>
+    <InstallHelpDialog :open="showingIosHelp" @close="showingIosHelp = false" />
   </main>
 </template>
 
