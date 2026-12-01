@@ -8,6 +8,25 @@ import { api } from "../lib/api";
 import { dayRange, shiftDay, today } from "../lib/lifting";
 import { agoLabel, FADE_DAYS, muscleHeat, type SummaryEntry } from "../lib/summary";
 
+// Show or hide the map; remembered on this device. Hidden, the card is one line with "Show".
+const SHOW_KEY = "overloader.heatmap";
+function readShown() {
+  try {
+    return localStorage.getItem(SHOW_KEY) !== "hidden";
+  } catch {
+    return true;
+  }
+}
+const shown = ref(readShown());
+function toggle() {
+  shown.value = !shown.value;
+  try {
+    localStorage.setItem(SHOW_KEY, shown.value ? "shown" : "hidden");
+  } catch {
+    // Storage blocked: it just won't be remembered.
+  }
+}
+
 const entries = ref<SummaryEntry[]>([]);
 const loaded = ref(false);
 
@@ -36,9 +55,18 @@ const rows = computed(() =>
   <section v-if="loaded && entries.length" class="card heat" aria-labelledby="heat-title">
     <div class="head">
       <h2 id="heat-title">Trained recently</h2>
-      <RouterLink to="/summary" class="link">This week ›</RouterLink>
+      <RouterLink v-if="shown" to="/summary" class="link">This week ›</RouterLink>
+      <button
+        type="button"
+        class="link toggle"
+        :aria-expanded="shown"
+        aria-controls="heat-body"
+        @click="toggle"
+      >
+        {{ shown ? "Hide" : "Show" }}
+      </button>
     </div>
-    <div class="layout">
+    <div v-if="shown" id="heat-body" class="layout">
       <BodyMap :heat="shading" />
       <ul class="groups">
         <li v-for="h in rows" :key="h.group" :class="{ idle: h.intensity === 0 }">
@@ -62,7 +90,24 @@ const rows = computed(() =>
   justify-content: space-between;
 }
 .head h2 {
-  margin: 0 0 8px;
+  margin: 0;
+  flex: 1;
+}
+.heat:has(.layout) .head {
+  margin-bottom: 8px;
+}
+.toggle {
+  all: unset;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 0 8px 12px;
+  min-height: 28px;
+}
+.toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  border-radius: 6px;
 }
 .link {
   color: var(--accent);
@@ -73,7 +118,7 @@ const rows = computed(() =>
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 12px;
   align-items: center;
 }
