@@ -138,70 +138,45 @@ export function compact(n: number): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Muscle-group heat map: how recently each group was trained
+// Acute load: how much each muscle group did within one summary's scope
 // ---------------------------------------------------------------------------------------------
 
-/** Shading fades to nothing over this many days. */
-export const FADE_DAYS = 5;
-
-export interface GroupHeat {
+export interface GroupLoad {
   group: (typeof MAIN_GROUPS)[number];
-  /** Calendar days since it was last trained (0 = today), or null if not in the entries. */
-  daysAgo: number | null;
-  /** 0 (not recently) to 1 (today), for the shading. */
+  /** Sets that count toward this group: its own, plus half of every full-body set. */
+  sets: number;
+  /** 0 (untrained) to 1 (the most-trained group in this scope), for the shading. */
   intensity: number;
-  /** True when only a full-body exercise counted toward it. */
+  /** True when only full-body sets counted toward it. */
   viaFullBody: boolean;
 }
 
-/** Whole calendar days from one YYYY-MM-DD to another (local days, DST-safe). */
-export function daysBetween(from: string, to: string): number {
-  const noon = (day: string) => {
-    const [y, m, d] = day.split("-").map(Number) as [number, number, number];
-    return new Date(y, m - 1, d, 12).getTime();
-  };
-  return Math.round((noon(to) - noon(from)) / 86_400_000);
-}
-
-export const fade = (daysAgo: number | null) =>
-  daysAgo === null ? 0 : Math.max(0, 1 - daysAgo / FADE_DAYS);
-
 /**
- * Recency per main muscle group from recent entries (a week is plenty). A full-body exercise
- * counts toward every group at half strength; "Other" counts toward none.
+ * Load per main muscle group from exactly the entries given: one workout, or one week (Grant,
+ * 2026-12-02: Acute load has the same scope as the summary it's on). Shaded relative to the
+ * group with the most sets. A full-body set counts half toward every group; "Other" counts
+ * toward none.
  */
-export function muscleHeat(entries: SummaryEntry[], today: string): GroupHeat[] {
-  const direct = new Map<string, number>();
-  let fullBody: number | null = null;
+export function muscleLoad(entries: SummaryEntry[]): GroupLoad[] {
+  const own = new Map<string, number>();
+  let fullBody = 0;
   for (const entry of entries) {
-    const ago = daysBetween(dayKey(entry.performed_at), today);
-    if (ago < 0) continue;
+    const sets = setsOf(entry).length;
     const group = entry.exercise.muscle_group;
-    if (group === "Full body") fullBody = fullBody === null ? ago : Math.min(fullBody, ago);
-    else if (direct.has(group)) direct.set(group, Math.min(direct.get(group)!, ago));
-    else direct.set(group, ago);
+    if (group === "Full body") fullBody += sets;
+    else own.set(group, (own.get(group) ?? 0) + sets);
   }
-  return MAIN_GROUPS.map((group) => {
-    const own = direct.get(group) ?? null;
-    const ownHeat = fade(own);
-    const bodyHeat = fade(fullBody) / 2;
-    const viaFullBody = bodyHeat > ownHeat;
-    return {
-      group,
-      daysAgo: viaFullBody ? fullBody : own,
-      intensity: Math.max(ownHeat, bodyHeat),
-      viaFullBody,
-    };
+  const rows = MAIN_GROUPS.map((group) => {
+    const direct = own.get(group) ?? 0;
+    return { group, sets: direct + fullBody / 2, viaFullBody: direct === 0 && fullBody > 0 };
   });
+  const max = Math.max(0, ...rows.map((r) => r.sets));
+  return rows.map((r) => ({ ...r, intensity: max ? r.sets / max : 0 }));
 }
 
-/**
- * "Today", "Yesterday", "3 days ago", or "Not in 5+ days". For a past day (`ofToday` false):
- * "That day", "Day before", "3 days before", "Not in 5+ days".
- */
-export function agoLabel(daysAgo: number | null, ofToday = true): string {
-  if (daysAgo === null || daysAgo >= FADE_DAYS) return `Not in ${FADE_DAYS}+ days`;
-  if (daysAgo === 0) return ofToday ? "Today" : "That day";
-  if (daysAgo === 1) return ofToday ? "Yesterday" : "Day before";
-  return `${daysAgo} days ${ofToday ? "ago" : "before"}`;
+/** "6 sets", "1 set", "1.5 sets" (half sets come from full-body work), or "Not trained". */
+export function loadLabel(sets: number): string {
+  if (sets <= 0) return "Not trained";
+  const n = Number.isInteger(sets) ? String(sets) : sets.toFixed(1);
+  return `${n} ${sets === 1 ? "set" : "sets"}`;
 }

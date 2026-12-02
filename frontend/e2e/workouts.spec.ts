@@ -57,7 +57,7 @@ test("group a day's exercises into a workout, then ungroup it", async ({ page, s
 
   await expect(page.getByRole("heading", { name: "Pull" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Workout summary" })).toContainText("2");
-  // Same layout as the week summary: muscle-group rows and Acute load as of the workout's day.
+  // Same layout as the week summary: muscle-group rows, and Acute load for this workout.
   await expect(page.getByRole("list", { name: "Sets by muscle group" }).getByRole("listitem").filter({ hasText: "Back" })).toContainText("6 sets");
   await expect(page.getByRole("region", { name: "Acute load" })).toBeVisible();
 
@@ -110,5 +110,9 @@ test("two workouts in a day get their own boxes; rows open exercises, the headin
   // The box's heading opens that workout's summary.
   await legs.getByRole("link", { name: /Workout\s*Legs/ }).click();
   await expect(page.getByRole("heading", { name: "Legs" })).toBeVisible();
+  // Acute load covers only this workout: legs, not the bench press from "Push" earlier today.
+  const load = page.getByRole("region", { name: "Acute load" });
+  await expect(load.getByRole("listitem").first()).toContainText(/Legs\s*6 sets/);
+  await expect(load.getByRole("listitem").filter({ hasText: "Chest" })).toContainText("Not trained");
   await expect(page.getByRole("region", { name: "Workout summary" })).toContainText("Exercises");
 });

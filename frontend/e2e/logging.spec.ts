@@ -28,14 +28,14 @@ test("log a lift, see it in history, the heat map and the week", async ({ page, 
   await page.getByRole("button", { name: "Log it" }).click();
   await expect(page.getByRole("status")).toContainText("New PR!");
 
-  // The week summary: Acute load lists Chest as trained today, and the sets are counted.
+  // The week summary: Acute load and the muscle-group rows count this week's sets.
   await page.getByRole("button", { name: "Back" }).click();
   await expect(page.getByRole("region", { name: "Acute load" })).toHaveCount(0); // not on Home
   await page.getByRole("link", { name: "This week" }).click();
   await expect(page.getByRole("heading", { name: "Training summary" })).toBeVisible();
   const heat = page.getByRole("region", { name: "Acute load" });
   await expect(heat.getByRole("listitem").first()).toContainText("Chest");
-  await expect(heat.getByRole("listitem").first()).toContainText("Today");
+  await expect(heat.getByRole("listitem").first()).toContainText("6 sets");
   await expect(page.getByRole("list", { name: "Sets by muscle group" }).getByRole("listitem").filter({ hasText: "Chest" })).toContainText("6 sets");
 });
 

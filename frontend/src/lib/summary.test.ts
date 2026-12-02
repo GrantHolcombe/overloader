@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayKey } from "./lifting";
-import { agoLabel, compact, daysBetween, formatWeek, muscleHeat, signed, summarizeWeek, totals, weekStart, type SummaryEntry } from "./summary";
+import { compact, formatWeek, loadLabel, muscleLoad, signed, summarizeWeek, totals, weekStart, type SummaryEntry } from "./summary";
 
 let id = 0;
 // Noon local time on a day, so the entry lands on that local day in any time zone.
@@ -120,36 +120,47 @@ describe("formatting", () => {
   });
 });
 
-describe("muscleHeat", () => {
-  const today = "2026-11-27";
-  const heat = (entries: SummaryEntry[]) =>
-    Object.fromEntries(muscleHeat(entries, today).map((h) => [h.group, h]));
+describe("muscleLoad", () => {
+  const load = (entries: SummaryEntry[]) =>
+    Object.fromEntries(muscleLoad(entries).map((h) => [h.group, h]));
 
-  it("fades each group by days since it was last trained", () => {
-    const h = heat([
-      entry("2026-11-27", "Curl", "Arms"),
-      entry("2026-11-25", "Squat", "Legs"),
-      entry("2026-11-22", "Bench Press", "Chest"), // 5 days: faded out
-      entry("2026-11-26", "Squat", "Legs"), // the most recent one counts
+  it("counts sets per group in exactly the entries given, shaded against the most-trained", () => {
+    const l = load([
+      entry("2026-11-23", "Bench Press", "Chest", { sets: 4 }),
+      entry("2026-11-23", "Fly", "Chest", { sets: 2 }),
+      entry("2026-11-24", "Squat", "Legs", { sets: 3 }),
     ]);
-    expect(h.Arms).toMatchObject({ daysAgo: 0, intensity: 1 });
-    expect(h.Legs).toMatchObject({ daysAgo: 1, intensity: 0.8 });
-    expect(h.Chest).toMatchObject({ daysAgo: 5, intensity: 0 });
-    expect(h.Core).toMatchObject({ daysAgo: null, intensity: 0 });
+    expect(l.Chest).toMatchObject({ sets: 6, intensity: 1 });
+    expect(l.Legs).toMatchObject({ sets: 3, intensity: 0.5 });
+    expect(l.Back).toMatchObject({ sets: 0, intensity: 0 });
   });
 
-  it("tints every group at half strength for full body, ignores Other", () => {
-    const h = heat([entry("2026-11-27", "Burpee", "Full body"), entry("2026-11-27", "Arms", "Other"), entry("2026-11-27", "Curl", "Arms")]);
-    expect(h.Back).toMatchObject({ intensity: 0.5, viaFullBody: true, daysAgo: 0 });
-    expect(h.Arms).toMatchObject({ intensity: 1, viaFullBody: false });
+  it("counts per-set entries by their sets", () => {
+    const perSet = entry("2026-11-23", "Row", "Back", {
+      sets: 2,
+      set_details: [
+        { weight: 100, reps: 8 },
+        { weight: 110, reps: 6 },
+      ],
+    });
+    expect(load([perSet]).Back).toMatchObject({ sets: 2, intensity: 1 });
   });
 
-  it("labels recency in words", () => {
-    expect([0, 1, 3, 5, null].map((d) => agoLabel(d))).toEqual(["Today", "Yesterday", "3 days ago", "Not in 5+ days", "Not in 5+ days"]);
-    expect([0, 1, 3, null].map((d) => agoLabel(d, false))).toEqual(["That day", "Day before", "3 days before", "Not in 5+ days"]);
+  it("full body counts half toward every group; Other toward none", () => {
+    const l = load([
+      entry("2026-11-23", "Burpee", "Full body", { sets: 2 }),
+      entry("2026-11-23", "Curl", "Arms", { sets: 3 }),
+      entry("2026-11-23", "Sled", "Other", { sets: 5 }),
+    ]);
+    expect(l.Arms).toMatchObject({ sets: 4, viaFullBody: false, intensity: 1 });
+    expect(l.Back).toMatchObject({ sets: 1, viaFullBody: true, intensity: 0.25 });
   });
 
-  it("counts calendar days across a month", () => {
-    expect(daysBetween("2026-11-30", "2026-12-02")).toBe(2);
+  it("is all zero for no entries", () => {
+    expect(muscleLoad([]).every((g) => g.sets === 0 && g.intensity === 0)).toBe(true);
+  });
+
+  it("labels sets in words", () => {
+    expect([0, 1, 1.5, 6].map(loadLabel)).toEqual(["Not trained", "1 set", "1.5 sets", "6 sets"]);
   });
 });

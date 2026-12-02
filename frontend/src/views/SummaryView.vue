@@ -8,7 +8,7 @@ import MuscleHeatCard from "../components/MuscleHeatCard.vue";
 import SummaryStats from "../components/SummaryStats.vue";
 import { track } from "../lib/loading";
 import { api } from "../lib/api";
-import { dayRange, shiftDay, today } from "../lib/lifting";
+import { dayKey, dayRange, shiftDay, today } from "../lib/lifting";
 import { session } from "../lib/session";
 import {
   compact,
@@ -71,6 +71,14 @@ watch(
   { immediate: true },
 );
 
+// This week's entries (the request also covers the week before, for the comparisons).
+const weekEntries = computed(() => {
+  const end = shiftDay(week.value, 7);
+  return entries.value.filter((e) => {
+    const day = dayKey(e.performed_at);
+    return day >= week.value && day < end;
+  });
+});
 const summary = computed<WeekSummary | null>(() =>
   loadedWeek.value === week.value ? summarizeWeek(entries.value, week.value, unit.value) : null,
 );
@@ -125,8 +133,8 @@ const vsLabel = computed(() => (isThisWeek.value ? "vs last week" : "vs week bef
     <template v-else>
       <SummaryStats label="Week totals" :stats="stats" :vs-label="vsLabel" />
 
-      <!-- As of the week's last day (today for this week). -->
-      <MuscleHeatCard :as-of="shiftDay(week, 6)" />
+      <!-- Same scope as this page: this week's entries only. -->
+      <MuscleHeatCard :entries="weekEntries" />
 
       <p v-if="!summary.total.sets" class="muted">
         Nothing logged {{ isThisWeek ? "yet this week" : `the week of ${formatWeek(week)}` }}.

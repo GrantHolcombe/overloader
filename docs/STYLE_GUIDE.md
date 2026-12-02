@@ -60,12 +60,14 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   never by changing what a row does.
 - **Summaries look the same** (Grant, 2026-12-01): the week summary and a workout page share
   `SummaryStats.vue` (2x2 stat cards; a "vs last week" line only when comparing),
-  `MuscleHeatCard.vue` ("Acute load", as of the week's end or the workout's day) and
+  `MuscleHeatCard.vue` ("Acute load", from the page's own entries: that week, or that workout)
+  and
   `MuscleGroupRows.vue` (sets, volume and exercises per group; previous-period bars only when
   comparing). Add to these, not to one page.
 - **Heat map** (`components/BodyMap.vue`, `MuscleHeatCard.vue`): regions are `--surface-2` mixed
   with `--accent` by heat (`color-mix`), so it works in both themes. Never color alone: the list
-  beside it names each group and how long ago, and the drawing is `aria-hidden`.
+  beside it names each group and its sets, and the drawing is `aria-hidden`. The card is given
+  its entries by the page (`:entries`), so its scope always matches the summary it's on.
 - **Toggle switch** (Settings, "Log per set by default"): the whole row is one
   `role="switch"` button with `aria-checked`, a bold label and a muted explanation, and the
   switch on the right (accent when on). Use it for on/off settings; the segmented control is for
