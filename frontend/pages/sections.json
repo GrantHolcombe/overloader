@@ -1,0 +1,59 @@
+[
+  {
+    "id": "help",
+    "title": "How PumpMap works",
+    "description": "What the app shows you, how it works it out, and the training ideas behind it.",
+    "pages": [
+      {
+        "slug": "acute-load",
+        "title": "Acute load",
+        "description": "How the body map is shaded: sets per muscle group, with recent days counting more."
+      },
+      {
+        "slug": "records",
+        "title": "Personal records and “beat last time”",
+        "description": "Which records PumpMap tracks, why your first entry is a baseline, and how today compares with last time."
+      },
+      {
+        "slug": "volume-and-1rm",
+        "title": "Volume and estimated 1RM",
+        "description": "The formulas behind the progress chart and the records, with units and bodyweight sets."
+      },
+      {
+        "slug": "cardio",
+        "title": "Cardio",
+        "description": "Cardio machines log time, not weight and reps. How that shows up in records, charts and summaries."
+      },
+      {
+        "slug": "rest-timer",
+        "title": "Rest timer",
+        "description": "Timing your rest between sets: the interval, the alert, and what happens when your phone locks."
+      },
+      {
+        "slug": "workouts-and-routines",
+        "title": "Workouts and routines",
+        "description": "Group a day's exercises into a workout, and save the ones you repeat as routines."
+      },
+      {
+        "slug": "quick-pick-weights",
+        "title": "Quick-pick weights",
+        "description": "The one-tap weight buttons under the weight field, and how they're picked."
+      },
+      {
+        "slug": "offline",
+        "title": "Logging without signal",
+        "description": "Entries are saved on your phone when there's no signal, and sync once, never twice."
+      },
+      {
+        "slug": "install",
+        "title": "Installing the app and updates",
+        "description": "Add PumpMap to your Home Screen on iPhone or Android, and how updates arrive."
+      },
+      {
+        "slug": "your-data",
+        "title": "Your data",
+        "description": "What PumpMap stores about you, and how to get a copy or have it deleted."
+      }
+    ]
+  }
+]

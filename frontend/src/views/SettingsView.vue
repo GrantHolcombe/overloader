@@ -151,8 +151,10 @@ function leave() {
 
       <BetaSettings />
 
-      <div>
+      <div class="help">
         <span class="label section-title">Help</span>
+        <!-- A real page, not an app route (pages/help/), so a plain link. -->
+        <a class="btn btn-block" href="/help/">How PumpMap works</a>
         <a class="btn btn-block" :href="`mailto:${SUPPORT_EMAIL}`">Email {{ SUPPORT_EMAIL }}</a>
         <p class="muted small">Questions, bugs or ideas. A real person reads it.</p>
       </div>
@@ -172,6 +174,9 @@ function leave() {
   font-size: 0.9rem;
 }
 /* Every section in Settings is titled like the switch rows ("Log per set by default"). */
+.help .btn + .btn {
+  margin-top: 8px;
+}
 .section-title {
   font-size: 1rem;
   font-weight: 600;

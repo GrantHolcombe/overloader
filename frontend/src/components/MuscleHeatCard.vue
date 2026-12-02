@@ -77,8 +77,11 @@ const rows = computed(() => [...load.value].sort((a, b) => b.sets - a.sets));
         </li>
       </ul>
     </div>
-    <!-- Until the knowledge base exists (board card), one line explains the weighting. -->
-    <p v-if="asOf" class="note">Shaded by sets, weighted toward the last few days.</p>
+    <!-- One line here; the knowledge base (pages/help/acute-load.html) explains the rest. -->
+    <p class="note">
+      {{ asOf ? "Shaded by sets, weighted toward the last few days." : "Shaded by sets in this workout." }}
+      <a :href="asOf ? '/help/acute-load/#freshness' : '/help/acute-load/'">How it works</a>
+    </p>
   </section>
 </template>
 
@@ -91,6 +94,10 @@ const rows = computed(() => [...load.value].sort((a, b) => b.sets - a.sets));
   margin: 10px 0 0;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+.note a {
+  color: var(--accent);
+  white-space: nowrap;
 }
 .head {
   display: flex;

@@ -1,6 +1,7 @@
 import vue from "@vitejs/plugin-vue";
 import { VitePWA } from "vite-plugin-pwa";
 import { defineConfig } from "vitest/config";
+import { STATIC_PAGES, staticPages } from "./pages/plugin.ts";
 
 // The app's public address, for link previews (og:url, og:image, canonical in index.html, which
 // must be absolute). Change it here when the app moves to its final domain.
@@ -9,6 +10,8 @@ const SITE_URL = process.env.SITE_URL ?? "https://pumpmap.app";
 export default defineConfig({
   plugins: [
     vue(),
+    // The knowledge base at /help/ (pages/): plain HTML pages, public and indexable.
+    staticPages({ root: import.meta.dirname, siteUrl: SITE_URL }),
     {
       name: "site-url",
       transformIndexHtml: (html) => html.replaceAll("%SITE_URL%", SITE_URL.replace(/\/$/, "")),
@@ -40,7 +43,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/api\//],
+        // /help/ pages are real pages, not app routes: never answer them with the app shell.
+        navigateFallbackDenylist: [/^\/api\//, STATIC_PAGES],
         runtimeCaching: [
           {
             // The exercise catalog rarely changes, so it can load from cache in a dead-zone gym.
