@@ -217,6 +217,17 @@ off (Drop). Settings links to the address, and sign-in emails set it as **Reply-
 (`SUPPORT_EMAIL`, default `support@pumpmap.app`). Receiving only: replying *as* support needs
 Gmail's "Send mail as" later.
 
+### 14. Cloudflare: redirect the old address (temporary)
+
+Browsers that used the app at `overloader.hiregrant.today` kept its service worker, which serves
+the cached app with no backend behind it. The `pumpmap-old-domain` Worker
+(`cloudflare/old-domain-redirect/worker.js`) sends every path there to the same path on
+pumpmap.app with a 301, and answers `/sw.js` with a service worker that removes the old one.
+Workers & Pages → **Create** → *Hello World* → name `pumpmap-old-domain` → paste the file →
+**Deploy**; then its **Settings → Domains & Routes → Add → Custom domain**:
+`overloader.hiregrant.today` (Cloudflare adds the DNS record and certificate). To drop the old
+address later, delete the Worker; its custom domain and record go with it.
+
 ## Day to day
 
 - **Deploy:** push to `main` (backend → API, frontend → app). Or Actions → deploy-api /

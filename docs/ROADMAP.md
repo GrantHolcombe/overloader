@@ -83,6 +83,8 @@ billing in Phase 2:
 - [x] Moved to pumpmap.app (2026-12-02): `pumpmap-edge` Worker route, Resend `send.pumpmap.app`,
       APP_URL / SITE_URL, and the AWS stacks rebuilt as `pumpmap-*`. The `overloader-*` stacks,
       the overloader.hiregrant.today route and record are deleted.
+- [ ] overloader.hiregrant.today 301s to pumpmap.app for a while (`pumpmap-old-domain` Worker,
+      2026-12-02), then is dropped by deleting the Worker
 - Passkey sign-in (after the final domain: passkeys are bound to it)
 - Account deletion and data export
 - Legal pages: Terms, Privacy, Refunds and cancellation (see below)
