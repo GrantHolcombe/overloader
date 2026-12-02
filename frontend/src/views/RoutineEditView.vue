@@ -4,6 +4,7 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
+import { track } from "../lib/loading";
 import { api, type Exercise } from "../lib/api";
 import { matches } from "../lib/lifting";
 
@@ -21,10 +22,10 @@ const MAX = 50;
 
 onMounted(async () => {
   try {
-    const [all, routine] = await Promise.all([
+    const [all, routine] = await track(Promise.all([
       api.exercises(),
       props.id ? api.routine(props.id) : Promise.resolve(null),
-    ]);
+    ]));
     catalog.value = all;
     if (routine) {
       name.value = routine.name;

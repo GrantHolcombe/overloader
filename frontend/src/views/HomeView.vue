@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import DateField from "../components/DateField.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
 import GroupWorkoutDialog from "../components/GroupWorkoutDialog.vue";
+import { track } from "../lib/loading";
 import { api, type Exercise, type ExerciseFields, type RecentExercise, type Workout } from "../lib/api";
 import { byExercise, splitDay } from "../lib/workout";
 import {
@@ -32,7 +33,7 @@ const loading = ref(true);
 
 onMounted(async () => {
   try {
-    [exercises.value, recent.value] = await Promise.all([api.exercises(), api.recent()]);
+    [exercises.value, recent.value] = await track(Promise.all([api.exercises(), api.recent()]));
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -77,9 +78,12 @@ watch(
     dayError.value = "";
     try {
       const [start, end] = dayRange(day);
-      const entries = await api.logsBetween(start, end);
-      const ids = splitDay(entries).workouts.map((w) => w.id);
-      const workouts = await Promise.all(ids.map((id) => api.workout(id)));
+      const [entries, workouts] = await track(
+        api.logsBetween(start, end).then(async (rows) => {
+          const ids = splitDay(rows).workouts.map((w) => w.id);
+          return [rows, await Promise.all(ids.map((id) => api.workout(id)))] as const;
+        }),
+      );
       if (viewDay.value === day) {
         // ignore a slower, older answer
         dayEntries.value = entries;

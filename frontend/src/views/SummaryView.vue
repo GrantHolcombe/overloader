@@ -6,6 +6,7 @@ import { useRoute, useRouter } from "vue-router";
 import MuscleGroupRows from "../components/MuscleGroupRows.vue";
 import MuscleHeatCard from "../components/MuscleHeatCard.vue";
 import SummaryStats from "../components/SummaryStats.vue";
+import { track } from "../lib/loading";
 import { api } from "../lib/api";
 import { dayRange, shiftDay, today } from "../lib/lifting";
 import { session } from "../lib/session";
@@ -56,7 +57,7 @@ watch(
     try {
       const [from] = dayRange(shiftDay(start, -7));
       const [, to] = dayRange(shiftDay(start, 6));
-      const rows = await api.logsBetween(from, to);
+      const rows = await track(api.logsBetween(from, to));
       if (week.value === start) {
         entries.value = rows;
         loadedWeek.value = start;

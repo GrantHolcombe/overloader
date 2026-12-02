@@ -9,6 +9,7 @@ import ConfirmDialog from "../components/ConfirmDialog.vue";
 import MuscleGroupRows from "../components/MuscleGroupRows.vue";
 import MuscleHeatCard from "../components/MuscleHeatCard.vue";
 import SummaryStats from "../components/SummaryStats.vue";
+import { track } from "../lib/loading";
 import { api, type Workout } from "../lib/api";
 import { dayKey, formatDay, formatShort, today } from "../lib/lifting";
 import { session } from "../lib/session";
@@ -25,7 +26,7 @@ const error = ref("");
 onMounted(load);
 async function load() {
   try {
-    workout.value = await api.workout(props.id);
+    workout.value = await track(api.workout(props.id));
   } catch (e) {
     error.value = (e as Error).message;
   }

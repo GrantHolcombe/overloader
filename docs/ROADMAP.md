@@ -48,8 +48,13 @@ billing in Phase 2:
      Grouping is free; the per-workout summary is Pro (Grant, 2026-11-30), ungated until billing.
    - **Routines (Pro):** saved exercise lists in order (`/routines`). Start one to get a workout
      with "Next: …" through each exercise; logs made from it join the workout.
-6. Plate calculator and warm-up set suggestions (Pro)
-7. On hold until there are other users: merge two catalog exercises (move everyone's logs,
+6. [x] From Grant's gym notes (2026-12-01):
+   - **Beta section** in Settings for testers (`app_user.beta`), to compare UI variants at the gym.
+   - **After logging**, the form clears with "Fill from last" (default); other variants in Beta.
+   - **Quick-pick weights**: one-tap chips, scaled to the exercise and your history.
+   - **Full-screen loader** with the logo animated, for slow page loads only.
+7. Plate calculator and warm-up set suggestions (Pro)
+8. On hold until there are other users: merge two catalog exercises (move everyone's logs,
    retire the duplicate); "suggest for everyone" (promote a popular custom exercise)
 
 ## Phase 2: Ship it

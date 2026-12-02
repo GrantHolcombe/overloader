@@ -3,6 +3,7 @@
 // exercise in order. Pro in the plan; ungated until billing (ROADMAP.md).
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
+import { track } from "../lib/loading";
 import { api, type Routine } from "../lib/api";
 
 const router = useRouter();
@@ -13,7 +14,7 @@ const starting = ref<number | null>(null);
 
 onMounted(async () => {
   try {
-    routines.value = await api.routines();
+    routines.value = await track(api.routines());
   } catch (e) {
     error.value = (e as Error).message;
   } finally {

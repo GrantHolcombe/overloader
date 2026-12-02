@@ -36,6 +36,24 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Stepper** (`components/Stepper.vue`): − / value / + for weight, reps, sets. Weight steps
   5 lb or 2.5 kg.
 - **Lists:** `.list` with `.list-row` (title, `<small>` detail line, chevron).
+- **After logging** (Settings > Beta, "After logging"; default **clear, with "Fill from last"**):
+  the form empties so it's obvious the set saved, and a full-width accent button "Fill from last:
+  135 lb × 8 reps × 3 sets" brings the numbers back in one tap. Other variants: clear only; keep
+  the values with the Log button turning green ("Logged ✓"); or fold the form into a "Just logged"
+  confirmation card with "Log another" / "Change". Every variant briefly flashes the new History
+  row green (an outline with reduced motion). Empty fields are blank, never "NaN" or 0.
+- **Quick-pick weights** (`components/WeightPills.vue`, `lib/weights.ts`): four chips under the
+  weight field; the one matching the weight shows pressed. Scaled by default: around your last
+  and best weight once there's history, otherwise a starting range by equipment and muscle group.
+  In per-set mode they fill the set whose weight field was focused last.
+- **Loader** (`components/AppLoader.vue`, `lib/loading.ts`): a dark overlay with the logo's
+  barbell stepping up through its arrows, only for page loads slower than 300 ms (wrap them in
+  `track()`). Never for background work or a log, and on the Exercise screen only the exercise
+  itself blocks, so the form stays usable while history loads. Reduced motion: a gentle pulse.
+  Preview: `frontend/branding/loader-preview.html` (served by the dev server).
+- **Beta section** (`components/BetaSettings.vue`): one fieldset per experiment with radio
+  buttons, "(default)" marked, and "Reset to defaults". Add experiments in `lib/experiments.ts`;
+  retire them by making the winner the default and deleting the rest.
 - **Day view** (Grant, 2026-12-01): one box per workout, headed with its name, then a "Not in a
   workout" box. Rows only share a box when they're in the same workout. Every row opens its
   exercise, grouped or not; a box's heading ("Workout · Push ›") opens that workout's summary,
