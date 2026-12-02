@@ -6,5 +6,5 @@
     "noUnusedParameters": true,
     "types": ["vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "vite.config.ts", "pwa-assets.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "pages/**/*.ts", "vite.config.ts", "pwa-assets.config.ts"]
 }

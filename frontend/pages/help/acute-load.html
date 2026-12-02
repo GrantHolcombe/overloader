@@ -1,0 +1,54 @@
+<h1>Acute load</h1>
+<p class="lede">The body map on a summary shades each muscle group by how much work it did: darker
+means more sets. It's a quick way to see what you've been training, and what you've skipped.</p>
+
+<h2 id="what-it-shows">What it shows</h2>
+<p>Acute load appears on the <strong>week summary</strong> and on each <strong>workout</strong>.
+Each covers only its own entries:</p>
+<ul>
+  <li><strong>A workout</strong> counts the sets in that workout.</li>
+  <li><strong>A week</strong> counts the sets from Monday to Sunday, with recent days counting more
+    (see <a href="/help/acute-load/#freshness">freshness</a>).</li>
+</ul>
+<p>The six main groups are Chest, Back, Legs, Shoulders, Arms and Core. The group with the most
+load is shaded fully, and every other group is shaded in proportion to it. So the map compares
+your groups with each other; it doesn't say whether a week was hard or easy overall.</p>
+
+<h2 id="reading-it">Reading the list</h2>
+<p>Next to the map, a list gives the same information in words, for anyone who can't rely on the
+colors. It shows the plain number of sets for each group (not the weighted number) and, on the
+week summary, the last day you trained it: for example <em>6 sets · last Tue</em>. A group with
+no sets says <em>Not trained</em>.</p>
+<p>The figure button above the map hides it, leaving only the list. Your phone remembers that
+choice.</p>
+
+<h2 id="freshness">Freshness: recent days count more</h2>
+<p>On the week summary, a set done today counts in full. Each day before that, a set counts
+{{freshnessStep}} less, so a set from six days ago counts {{freshness6}}. The day it's
+measured from is today for the current week, or the Sunday of a past week.</p>
+<table>
+  <thead><tr><th>Days ago</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th></tr></thead>
+  <tbody><tr><th>Each set counts</th><td>{{freshness0}}</td><td>{{freshness1}}</td><td>{{freshness2}}</td><td>{{freshness3}}</td><td>{{freshness4}}</td><td>{{freshness5}}</td><td>{{freshness6}}</td></tr></tbody>
+</table>
+<p>So if you did legs on Monday and chest today, chest is shaded darker, even with the same number
+of sets. That matches how you're likely to feel: today's work is fresher than Monday's.</p>
+<p>A workout is a single day, so its map isn't weighted.</p>
+
+<h2 id="full-body">Full-body, cardio and other exercises</h2>
+<ul>
+  <li><strong>Full body</strong> exercises (burpees, for example) count half a set toward every
+    main group. A group trained only that way says <em>(full body)</em> in the list.</li>
+  <li><strong>Cardio</strong> logs time, not sets, so it isn't shaded. It's listed by time in the
+    summary instead (see <a href="/help/cardio/#summaries">Cardio</a>).</li>
+  <li>Exercises in the <strong>Other</strong> group don't count toward any group.</li>
+</ul>
+
+<h2 id="background">The idea behind it</h2>
+<p>Sports scientists track training load in two windows: <em>acute</em> load (roughly the last
+week) and <em>chronic</em> load (roughly the last four weeks). Comparing them, the
+<em>acute:chronic workload ratio</em>, is a common way to spot a sudden jump in training. Those
+calculations usually use a decaying average, so recent sessions count more than older ones.</p>
+<p>PumpMap's map shows the acute side, per muscle group, with a simple straight-line version of
+that decay. It doesn't compare with your longer-term average yet.</p>
+<p class="note">It's a guide to what you've trained, not medical advice. Sets are a rough measure:
+they don't know how heavy or how hard each one was.</p>

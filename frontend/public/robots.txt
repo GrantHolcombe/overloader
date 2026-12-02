@@ -1,3 +1,5 @@
-# The app is behind sign-in; only the front page is worth indexing.
+# The app is behind sign-in; the front page and the knowledge base (/help/) are public.
 User-agent: *
 Disallow: /api/
+
+Sitemap: https://pumpmap.app/sitemap.xml

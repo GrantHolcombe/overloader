@@ -47,6 +47,13 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
 - The API runs on AWS Lambda as a container image (Lambda Web Adapter + uvicorn, ARM64,
   us-west-2 next to Neon) behind a Function URL, with Cloudflare in front. Keep the app
   host-agnostic (no Lambda-specific code), so the same image can move to Fargate or Fly.io.
+- **Static pages** (`frontend/pages/`, Grant 2026-12-02): the knowledge base at `/help/<slug>/`
+  now, the legal pages later. HTML fragments filled from `pages/site.config.json` and listed in
+  `pages/sections.json`, rendered by `pages/render.ts` and served/built by the Vite plugin in
+  `pages/plugin.ts` (ported from Setups.Bike's legal build). A TODO value, a heading without an
+  id or a broken link fails the build. They're files in S3, not app routes: the service worker's
+  `navigateFallbackDenylist` must include them. When a feature changes how something works,
+  update its article in the same change (see the style guide).
 - UI follows `docs/STYLE_GUIDE.md`. Record Grant's engineering decisions in
   `docs/HUMAN_IN_THE_LOOP.md`, crediting him only for calls he made.
 - Windows: Smart App Control blocks SQLAlchemy's compiled extension; see the README note.

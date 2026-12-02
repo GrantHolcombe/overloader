@@ -1,0 +1,5 @@
+{
+  "_readme": "Values the static pages (pages/) fill in as {{key}}. Edit here; a value left empty or TODO stops the build, so placeholders never go live. siteUrl and the numbers taken from the app's code (freshnessStep, ...) come from vite.config.ts. The legal pages will add their own values here (operator, governing state, effective date, ...).",
+  "appName": "PumpMap",
+  "supportEmail": "support@pumpmap.app"
+}

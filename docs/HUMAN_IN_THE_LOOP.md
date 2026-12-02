@@ -13,6 +13,22 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-02: The knowledge base brings the static-page build with it
+
+**Situation:** The knowledge base card needed public pages built with the app, which was the
+Legal pages build setup (still in Backlog). Separately, I wanted the Ski Erg in the cardio
+machines.
+
+**Decision:**
+- **Build the setup now, in the knowledge base PR**, instead of waiting for the legal pages.
+  The legal pages will reuse it.
+- **Add the Ski Erg** to the cardio machines before that PR merges.
+
+**Why:** One page pipeline for help and legal means one look, one set of checks, and the legal
+pages become just their text when their turn comes.
+
+---
+
 ## 2026-12-02: How the Up next cards ship
 
 **Situation:** Four cards were up next (support email, rest timer, cardio, knowledge base), and

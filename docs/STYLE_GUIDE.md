@@ -17,6 +17,11 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   (`lib/outbox.ts`), shown in History as "saved on this phone, waiting to sync" (accent text,
   not editable, × removes it), and a banner above every screen counts what's waiting. Say
   "saved on this phone", not "error".
+- **Explain once, link to more.** A screen gets one plain line about how something works; the
+  detail lives in the knowledge base (`frontend/pages/help/`, public at `/help/`), linked from
+  that line ("How it works"). A change to how something is computed, counted or shown updates
+  its article in the same change. Numbers an article quotes come from the code where they can
+  (`frontend/pages/values.ts`), and its worked examples are checked in `pages/render.test.ts`.
 
 ## Tokens
 
@@ -122,3 +127,8 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   says "tap to edit".
 - **Feedback:** errors in `.error` with `role="alert"`; success as a short `.toast`
   (`role="status"`).
+- **Knowledge base pages** (`frontend/pages/`): plain HTML, no Vue, in the app's own tokens
+  (read from `src/style.css`). An `<h1>` and a one-line `.lede`, then `<h2 id="...">` sections
+  (every h2/h3 needs an id, so it can be deep-linked); `.math` for a formula, `.note` for a
+  caveat. Plain language first, the math below it. Links to other pages are absolute and end in
+  `/` (`/help/records/#baseline`); the build checks them.

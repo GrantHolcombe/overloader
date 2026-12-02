@@ -1,0 +1,29 @@
+<h1>Logging without signal</h1>
+<p class="lede">Gyms are often dead zones. When PumpMap can't reach the server, what you log is
+saved on your phone and sent when signal comes back.</p>
+
+<h2 id="saved-on-phone">Saved on this phone</h2>
+<p>If there's no signal, or the server doesn't answer within a few seconds, <em>Log it</em> still
+works. The entry shows in your history marked <em>saved on this phone, waiting to sync</em>, and a
+bar at the top counts what's waiting. It already counts toward last time and your records.</p>
+<p>Waiting entries survive closing the app. Exercises you've opened before, and your recent
+history, also load from your phone when you're offline.</p>
+
+<h2 id="syncing">When it syncs</h2>
+<p>PumpMap sends waiting entries, oldest first, whenever it can while the app is open: when it
+starts, when your phone gets signal back, when you come back to the app, and every 30 seconds
+while anything is waiting. You can also tap <strong>Sync now</strong> on the bar. Each entry keeps
+the time you logged it, not the time it synced.</p>
+<p class="note">iPhone web apps can't sync in the background, so open PumpMap once you have signal
+and it finishes on its own.</p>
+
+<h2 id="never-twice">Never twice</h2>
+<p>Sometimes an entry reaches the server but the reply gets lost, so the app can't tell it
+worked. Each entry carries its own ID, picked on your phone, so when the app sends it again the
+server recognizes it and returns the entry it already saved. You get one entry, not two.</p>
+
+<h2 id="couldnt-save">If one can't be saved</h2>
+<p>If the server turns an entry down (not a connection problem, but something wrong with the
+entry itself), the bar says <em>Couldn't save</em> with the entry and the reason, so nothing
+disappears without you knowing. Log it again with the right numbers.</p>
+<p>Waiting entries belong to the account that logged them and only sync while it's signed in.</p>
