@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // Edit a logged entry: fix a typo, switch between quick and per set, or move it to another day.
-// The weight stays in the unit the entry was logged in.
+// The weight stays in the unit the entry was logged in. A cardio entry edits its minutes.
 import { computed, ref, watch } from "vue";
 import type { LogBody } from "../lib/api";
 import {
   atDay,
   dayKey,
+  isCardio,
   setsOf,
   summarizeSets,
   validSets,
@@ -31,14 +32,19 @@ const reps = ref(1);
 const sets = ref(1);
 const setRows = ref<SetValues[]>([]);
 const day = ref("");
+const cardio = computed(() => (props.entry ? isCardio(props.entry) : false));
+const minutes = ref(0);
+// Whole minutes on the form; an untouched value keeps the entry's exact seconds.
+const roundedMinutes = (seconds: number) => Math.max(1, Math.round(seconds / 60));
 
 watch(
   () => props.entry,
   (entry) => {
     if (!entry) return;
-    weight.value = entry.weight;
-    reps.value = entry.reps;
-    sets.value = entry.sets;
+    weight.value = entry.weight ?? 0;
+    reps.value = entry.reps ?? 1;
+    sets.value = entry.sets ?? 1;
+    minutes.value = roundedMinutes(entry.duration_seconds ?? 60);
     setRows.value = entry.set_details.map((s) => ({ ...s }));
     mode.value = entry.set_details.length ? "sets" : "quick";
     day.value = dayKey(entry.performed_at);
@@ -61,18 +67,27 @@ function switchMode(next: "quick" | "sets") {
   mode.value = next;
 }
 
+const validMinutes = (m: number) => Number.isInteger(m) && m >= 1 && m <= 1440;
 const valid = computed(
   () =>
     Boolean(day.value) &&
-    (mode.value === "sets"
-      ? validSets(setRows.value)
-      : validSets([{ weight: weight.value, reps: reps.value }])),
+    (cardio.value
+      ? validMinutes(minutes.value)
+      : mode.value === "sets"
+        ? validSets(setRows.value)
+        : validSets([{ weight: weight.value, reps: reps.value }])),
 );
 
 function save() {
   if (!props.entry || !valid.value) return;
   // Keep the entry's own time of day; only the date moves.
   const performed_at = atDay(day.value, new Date(props.entry.performed_at));
+  if (cardio.value) {
+    const seconds = props.entry.duration_seconds ?? 0;
+    const duration_seconds = minutes.value === roundedMinutes(seconds) ? seconds : minutes.value * 60;
+    emit("save", { duration_seconds, performed_at });
+    return;
+  }
   emit(
     "save",
     mode.value === "sets"
@@ -91,27 +106,30 @@ function save() {
     @close="emit('cancel')"
   >
     <form v-if="entry" id="edit-entry" class="stack fields" @submit.prevent="save">
-      <div class="segmented" role="group" aria-label="How this entry was logged">
-        <button type="button" :aria-pressed="mode === 'quick'" @click="switchMode('quick')">
-          Quick
-        </button>
-        <button type="button" :aria-pressed="mode === 'sets'" @click="switchMode('sets')">
-          Per set
-        </button>
-      </div>
-      <template v-if="mode === 'quick'">
-        <Stepper
-          v-model="weight"
-          :label="`Weight (${entry.unit})`"
-          :step="weightStep(entry.unit)"
-          :max="5000"
-          decimals
-        />
-        <!-- Stacked, not side by side: the dialog is too narrow for two steppers in a row. -->
-        <Stepper v-model="reps" label="Reps" :min="1" :max="1000" />
-        <Stepper v-model="sets" label="Sets" :min="1" :max="100" />
+      <Stepper v-if="cardio" v-model="minutes" label="Minutes" :step="5" :min="1" :max="1440" />
+      <template v-else>
+        <div class="segmented" role="group" aria-label="How this entry was logged">
+          <button type="button" :aria-pressed="mode === 'quick'" @click="switchMode('quick')">
+            Quick
+          </button>
+          <button type="button" :aria-pressed="mode === 'sets'" @click="switchMode('sets')">
+            Per set
+          </button>
+        </div>
+        <template v-if="mode === 'quick'">
+          <Stepper
+            v-model="weight"
+            :label="`Weight (${entry.unit})`"
+            :step="weightStep(entry.unit)"
+            :max="5000"
+            decimals
+          />
+          <!-- Stacked, not side by side: the dialog is too narrow for two steppers in a row. -->
+          <Stepper v-model="reps" label="Reps" :min="1" :max="1000" />
+          <Stepper v-model="sets" label="Sets" :min="1" :max="100" />
+        </template>
+        <SetsEditor v-else v-model="setRows" :unit="entry.unit" id-prefix="edit" />
       </template>
-      <SetsEditor v-else v-model="setRows" :unit="entry.unit" id-prefix="edit" />
       <DateField id="edit-day" v-model="day" label="Date" />
     </form>
     <template #actions>

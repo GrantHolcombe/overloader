@@ -49,10 +49,11 @@ erDiagram
         int id PK
         int user_id FK "cascade delete"
         int exercise_id FK
-        numeric weight "0-5000, 2 decimals"
+        numeric weight "0-5000, 2 decimals; NULL for cardio"
         varchar unit "lb | kg, as entered"
-        int reps "1-1000"
-        int sets "1-100"
+        int reps "1-1000; NULL for cardio"
+        int sets "1-100; NULL for cardio"
+        int duration_seconds "cardio only, 1-86400"
         timestamptz performed_at
         uuid client_id "app-picked; unique per user when set"
         int workout_id FK "optional group; SET NULL"
@@ -110,6 +111,11 @@ erDiagram
   queries. `client_id` (migration `0005`) is a UUID the app picks for each new entry; a partial
   unique index on `(user_id, client_id)` means a retried request from the offline queue returns
   the entry already saved instead of logging it twice. Older entries have none.
+  **Cardio** (migration `0011`): entries for an exercise in the `Cardio` muscle group log a time,
+  `duration_seconds`, with weight, reps and sets NULL. The check `log_entry_lift_or_cardio` makes
+  every row exactly one kind (a lift: weight, reps, sets and no duration; or cardio: a duration
+  of 1 s to 24 h and nothing else), and the API checks the kind against the exercise. A custom
+  exercise with logs can't switch between Cardio and a lifting group.
 - **Roles** (migration `0004`, renamed from `overloader_app` in `0009`): the API connects as `pumpmap_app`, which can select, insert,
   update and delete rows in the app's tables and use their sequences, and nothing else (no schema
   changes, no `alembic_version`). Later tables get the same grants through default privileges.

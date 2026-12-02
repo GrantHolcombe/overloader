@@ -70,7 +70,7 @@ export interface Exercise {
 
 // Must match EQUIPMENT and MUSCLE_GROUPS in backend/app/schemas.py.
 export const EQUIPMENT = ["Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight", "Kettlebell", "Band", "Other"] as const;
-export const MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body", "Other"] as const;
+export const MUSCLE_GROUPS = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body", "Cardio", "Other"] as const;
 
 export interface ExerciseFields {
   name: string;
@@ -78,9 +78,11 @@ export interface ExerciseFields {
   muscle_group: (typeof MUSCLE_GROUPS)[number];
 }
 
+/** A lift, quick or per set; or, for a Cardio exercise, a time. */
 export type LogBody =
   | { weight: number; reps: number; sets: number }
-  | { set_details: SetValues[] };
+  | { set_details: SetValues[] }
+  | { duration_seconds: number };
 
 export type EntryWithExercise = LogEntry & { exercise: Exercise };
 

@@ -12,7 +12,16 @@ import { computed, onMounted, ref } from "vue";
 import { Line } from "vue-chartjs";
 import { track } from "../lib/loading";
 import { api, type Exercise } from "../lib/api";
-import { dailySeries, formatWeight, METRICS, type LogEntry, type Metric } from "../lib/lifting";
+import {
+  CARDIO,
+  CARDIO_METRICS,
+  dailySeries,
+  formatDuration,
+  formatWeight,
+  METRICS,
+  type LogEntry,
+  type Metric,
+} from "../lib/lifting";
 import { session } from "../lib/session";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
@@ -27,10 +36,17 @@ const unit = computed(() => session.user?.unit ?? "lb");
 onMounted(async () => {
   try {
     [exercise.value, logs.value] = await track(Promise.all([api.exercise(props.id), api.logs(props.id)]));
+    if (cardio.value) metric.value = "minutes";
   } catch (e) {
     error.value = (e as Error).message;
   }
 });
+
+// Cardio charts minutes per day; lifts chart a weight metric.
+const cardio = computed(() => exercise.value?.muscle_group === CARDIO);
+const metrics = computed(() => (cardio.value ? CARDIO_METRICS : METRICS));
+const format = (value: number) =>
+  cardio.value ? formatDuration(value * 60) : formatWeight(value, unit.value);
 
 const series = computed(() => dailySeries(logs.value, metric.value, unit.value));
 const best = computed(() => Math.max(0, ...series.value.map((p) => p.value)));
@@ -38,7 +54,7 @@ const change = computed(() => {
   const s = series.value;
   return s.length > 1 ? s.at(-1)!.value - s[0]!.value : 0;
 });
-const metricInfo = computed(() => METRICS.find((m) => m.value === metric.value)!);
+const metricInfo = computed(() => metrics.value.find((m) => m.value === metric.value) ?? metrics.value[0]!);
 
 function shortDay(day: string) {
   return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -76,7 +92,7 @@ const chartOptions = computed(() => {
     maintainAspectRatio: false,
     plugins: {
       tooltip: {
-        callbacks: { label: (ctx: { parsed: { y: number | null } }) => formatWeight(ctx.parsed.y ?? 0, unit.value) },
+        callbacks: { label: (ctx: { parsed: { y: number | null } }) => format(ctx.parsed.y ?? 0) },
       },
     },
     scales: {
@@ -94,12 +110,12 @@ const chartOptions = computed(() => {
       <h1>{{ exercise?.name ?? "…" }}</h1>
     </header>
 
-    <div class="segmented" role="group" aria-label="Chart metric">
-      <button v-for="m in METRICS" :key="m.value" :aria-pressed="metric === m.value" @click="metric = m.value">
+    <div v-if="metrics.length > 1" class="segmented" role="group" aria-label="Chart metric">
+      <button v-for="m in metrics" :key="m.value" :aria-pressed="metric === m.value" @click="metric = m.value">
         {{ m.label }}
       </button>
     </div>
-    <p class="muted hint">{{ metricInfo.hint }}, in {{ unit }}.</p>
+    <p class="muted hint">{{ metricInfo.hint }}{{ cardio ? "" : `, in ${unit}` }}.</p>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="!series.length" class="muted">Log this exercise to start a chart.</p>
@@ -107,11 +123,11 @@ const chartOptions = computed(() => {
       <div class="stats">
         <div class="card">
           <span class="muted">Best</span>
-          <strong>{{ formatWeight(best, unit) }}</strong>
+          <strong>{{ format(best) }}</strong>
         </div>
         <div class="card">
           <span class="muted">Since first log</span>
-          <strong :class="{ up: change > 0 }">{{ change > 0 ? "+" : "" }}{{ formatWeight(change, unit) }}</strong>
+          <strong :class="{ up: change > 0 }">{{ change > 0 ? "+" : change < 0 ? "−" : "" }}{{ format(Math.abs(change)) }}</strong>
         </div>
         <div class="card">
           <span class="muted">Sessions</span>

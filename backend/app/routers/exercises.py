@@ -11,6 +11,7 @@ from app.auth import DB, CurrentUser
 from app.config import get_settings
 from app.models import Exercise, LogEntry, LogSet, User
 from app.schemas import (
+    CARDIO,
     ExerciseIn,
     ExerciseOut,
     ExerciseUpdate,
@@ -92,6 +93,15 @@ def update_exercise(
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"You already have an exercise called {changes['name']}."
         )
+    if "muscle_group" in changes and (changes["muscle_group"] == CARDIO) != (
+        exercise.muscle_group == CARDIO
+    ):
+        # Its entries are all one kind (time or weight x reps); switching would strand them.
+        if db.scalar(select(LogEntry.id).where(LogEntry.exercise_id == exercise.id).limit(1)):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "This exercise has logs, so it can't switch between cardio and lifting.",
+            )
     for key, value in changes.items():
         setattr(exercise, key, value)
     db.commit()
@@ -180,7 +190,8 @@ def add_log(exercise_id: int, body: LogIn, user: CurrentUser, db: DB, response: 
     if body.client_id is not None and (saved := _by_client_id(db, user, body.client_id)):
         response.status_code = status.HTTP_200_OK
         return LogOut.model_validate(saved)
-    _exercise_or_404(db, user, exercise_id)
+    exercise = _exercise_or_404(db, user, exercise_id)
+    _check_kind(exercise, cardio=body.duration_seconds is not None)
     if body.workout_id is not None:
         from app.routers.workouts import own_workout_or_404
 
@@ -192,7 +203,9 @@ def add_log(exercise_id: int, body: LogIn, user: CurrentUser, db: DB, response: 
         client_id=body.client_id,
         workout_id=body.workout_id,
     )
-    if body.set_details is not None:
+    if body.duration_seconds is not None:
+        entry.duration_seconds = body.duration_seconds
+    elif body.set_details is not None:
         _set_details(db, entry, body.set_details)
     else:
         entry.weight, entry.reps, entry.sets = body.weight, body.reps, body.sets
@@ -211,6 +224,16 @@ def add_log(exercise_id: int, body: LogIn, user: CurrentUser, db: DB, response: 
         return LogOut.model_validate(saved)
     db.refresh(entry)
     return LogOut.model_validate(entry)
+
+
+def _check_kind(exercise: Exercise, cardio: bool) -> None:
+    """Cardio exercises log time; everything else logs weight x reps x sets."""
+    if exercise.muscle_group == CARDIO and not cardio:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Cardio logs time: send duration_seconds"
+        )
+    if exercise.muscle_group != CARDIO and cardio:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Only cardio exercises log time")
 
 
 def _by_client_id(db: DB, user: User, client_id: UUID) -> LogEntry | None:
@@ -261,6 +284,11 @@ def update_log(log_id: int, body: LogUpdate, user: CurrentUser, db: DB) -> LogOu
     for field, value in changes.items():
         if value is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{field} can't be empty")
+    lift_fields = {"weight", "reps", "sets", "set_details"} & changes.keys()
+    if lift_fields or "duration_seconds" in changes:
+        _check_kind(entry.exercise, cardio="duration_seconds" in changes)
+    if "duration_seconds" in changes:
+        entry.duration_seconds = changes["duration_seconds"]
     if "set_details" in changes:
         _set_details(db, entry, body.set_details)
     elif {"weight", "reps", "sets"} & changes.keys() and entry.set_details:

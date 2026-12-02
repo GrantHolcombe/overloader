@@ -66,7 +66,19 @@ class UserUpdate(BaseModel):
 # The choices for custom exercises and the values catalog/exercises.csv may use, so the app's
 # equipment filter stays a short, known list.
 EQUIPMENT = ("Barbell", "Dumbbell", "Machine", "Cable", "Bodyweight", "Kettlebell", "Band", "Other")
-MUSCLE_GROUPS = ("Chest", "Back", "Legs", "Shoulders", "Arms", "Core", "Full body", "Other")
+MUSCLE_GROUPS = (
+    "Chest",
+    "Back",
+    "Legs",
+    "Shoulders",
+    "Arms",
+    "Core",
+    "Full body",
+    "Cardio",
+    "Other",
+)
+# Exercises in this group log time (duration_seconds), not weight x reps x sets.
+CARDIO = "Cardio"
 Equipment = Literal[EQUIPMENT]
 MuscleGroup = Literal[MUSCLE_GROUPS]
 
@@ -106,6 +118,8 @@ class ExerciseUpdate(BaseModel):
 Weight = Annotated[Decimal, Field(ge=0, le=5000, max_digits=7, decimal_places=2)]
 Reps = Annotated[int, Field(ge=1, le=1000)]
 Sets = Annotated[int, Field(ge=1, le=100)]
+# Cardio: 1 second to 24 hours.
+Duration = Annotated[int, Field(ge=1, le=86_400)]
 
 # Clocks drift; allow a little slack before calling a time "in the future".
 FUTURE_SLACK = timedelta(minutes=5)
@@ -132,13 +146,15 @@ SetDetails = Annotated[list[SetIn], Field(min_length=1, max_length=100)]
 
 
 class LogIn(BaseModel):
-    """Either quick (weight, reps and sets: every set the same) or per set (set_details, from
-    which the summary weight/reps/sets are worked out)."""
+    """A lift, either quick (weight, reps and sets: every set the same) or per set (set_details,
+    from which the summary weight/reps/sets are worked out). Or, for a cardio exercise, just
+    duration_seconds."""
 
     weight: Weight | None = None
     reps: Reps | None = None
     sets: Sets | None = None
     set_details: SetDetails | None = None
+    duration_seconds: Duration | None = None
     # Defaults to the user's unit; set it when logging a past entry in another unit.
     unit: Unit | None = None
     # Defaults to now. Set it to log a past workout.
@@ -152,6 +168,10 @@ class LogIn(BaseModel):
     @model_validator(mode="after")
     def _quick_or_per_set(self):
         quick = (self.weight, self.reps, self.sets)
+        if self.duration_seconds is not None:
+            if self.set_details is not None or any(v is not None for v in quick):
+                raise ValueError("cardio logs duration_seconds only, not weight/reps/sets")
+            return self
         if self.set_details is not None:
             if any(v is not None for v in quick):
                 raise ValueError("send weight/reps/sets or set_details, not both")
@@ -171,11 +191,17 @@ class LogUpdate(BaseModel):
     reps: Reps | None = None
     sets: Sets | None = None
     set_details: SetDetails | None = None
+    duration_seconds: Duration | None = None
     unit: Unit | None = None
     performed_at: PerformedAt | None = None
 
     @model_validator(mode="after")
     def _not_both(self):
+        if self.duration_seconds is not None and (
+            self.set_details is not None
+            or any(v is not None for v in (self.weight, self.reps, self.sets))
+        ):
+            raise ValueError("cardio logs duration_seconds only, not weight/reps/sets")
         if self.set_details is not None and any(
             v is not None for v in (self.weight, self.reps, self.sets)
         ):
@@ -194,11 +220,12 @@ class LogOut(BaseModel):
     id: int
     exercise_id: int
     # For a per-set entry, these three summarize set_details: the heaviest set's weight and
-    # reps, and how many sets.
-    weight: float
+    # reps, and how many sets. All three are null for cardio, which has duration_seconds.
+    weight: float | None
     unit: Unit
-    reps: int
-    sets: int
+    reps: int | None
+    sets: int | None
+    duration_seconds: int | None = None
     # Empty for a quick entry (every set the same).
     set_details: list[SetOut]
     performed_at: datetime

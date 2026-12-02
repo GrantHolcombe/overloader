@@ -4,9 +4,10 @@
 // period (the week before) on the same scale. The numbers are always written out; the bars are
 // decoration.
 import { computed } from "vue";
-import type { Unit } from "../lib/lifting";
+import { CARDIO, formatDuration, type Unit } from "../lib/lifting";
 import { compact, signed, type GroupRow } from "../lib/summary";
 
+// Cardio is listed by time instead (it has no sets), without bars, and only when logged.
 const props = defineProps<{
   groups: GroupRow[];
   unit: Unit;
@@ -19,12 +20,16 @@ const maxSets = computed(() =>
 );
 const pct = (sets: number) => `${(sets / maxSets.value) * 100}%`;
 const plural = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+const lifts = computed(() => props.groups.filter((g) => g.group !== CARDIO));
+const cardio = computed(() => props.groups.find((g) => g.group === CARDIO));
+const minutesDiff = (g: GroupRow) =>
+  signed(Math.round((g.cardioSeconds - g.previous.cardioSeconds) / 60), (n) => `${n} min`);
 </script>
 
 <template>
   <h2>Sets by muscle group</h2>
   <ul class="list groups" aria-label="Sets by muscle group">
-    <li v-for="g in groups" :key="g.group" class="group" :class="{ idle: !g.sets }">
+    <li v-for="g in lifts" :key="g.group" class="group" :class="{ idle: !g.sets }">
       <div class="group-head">
         <span class="name">{{ g.group }}</span>
         <span class="count">
@@ -42,6 +47,22 @@ const plural = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
       <small v-if="g.sets" class="detail">{{ compact(g.volume) }} {{ unit }} · {{ g.exercises.join(", ") }}</small>
       <small v-else-if="compare && g.previous.sets" class="detail">
         {{ plural(g.previous.sets) }} {{ compare.beforeText }}
+      </small>
+    </li>
+    <li v-if="cardio" class="group" :class="{ idle: !cardio.cardioSeconds }">
+      <div class="group-head">
+        <span class="name">Cardio</span>
+        <span class="count">
+          <template v-if="cardio.cardioSeconds">{{ formatDuration(cardio.cardioSeconds) }}</template>
+          <template v-else>None</template>
+          <small v-if="compare && minutesDiff(cardio)" :class="{ up: cardio.cardioSeconds > cardio.previous.cardioSeconds }">
+            {{ minutesDiff(cardio) }}
+          </small>
+        </span>
+      </div>
+      <small v-if="cardio.cardioSeconds" class="detail">{{ cardio.exercises.join(", ") }}</small>
+      <small v-else-if="compare && cardio.previous.cardioSeconds" class="detail">
+        {{ formatDuration(cardio.previous.cardioSeconds) }} {{ compare.beforeText }}
       </small>
     </li>
   </ul>

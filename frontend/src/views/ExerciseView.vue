@@ -17,6 +17,8 @@ import { useExperiment } from "../lib/experiments";
 import { enqueue, isRetryable, newClientId, outbox, pendingEntries, remove } from "../lib/outbox";
 import {
   atDay,
+  CARDIO,
+  compareTime,
   compareToLast,
   convert,
   dayKey,
@@ -85,6 +87,10 @@ const weight = ref(0);
 const reps = ref(8);
 const sets = ref(3);
 const setRows = ref<SetValues[]>([]);
+// Cardio exercises log a time, in whole minutes on the form (seconds to the API).
+const cardio = computed(() => exercise.value?.muscle_group === CARDIO);
+const minutes = ref(30);
+const validMinutes = (m: number) => Number.isInteger(m) && m >= 1 && m <= 1440;
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -109,7 +115,9 @@ const loggedFlash = ref(false); // keep-flash: the button turns green for a mome
 const confirmed = ref<LogEntry | null>(null); // confirm-card: the entry just logged
 const justLogged = ref<number | null>(null); // the History row to highlight
 const formEmpty = computed(() =>
-  mode.value === "sets"
+  cardio.value
+    ? !Number.isFinite(minutes.value)
+    : mode.value === "sets"
     ? setRows.value.every((s) => !Number.isFinite(s.weight) && !Number.isFinite(s.reps))
     : !Number.isFinite(weight.value) && !Number.isFinite(reps.value),
 );
@@ -119,6 +127,7 @@ function clearForm() {
   reps.value = NaN;
   sets.value = NaN;
   setRows.value = [{ weight: NaN, reps: NaN }];
+  minutes.value = NaN;
 }
 
 let flashTimer: number | undefined;
@@ -129,7 +138,7 @@ function afterLogged(entry: LogEntry) {
     justLogged.value = null;
     loggedFlash.value = false;
   }, 2200);
-  if (restAutostart.value === "on") startRest(restSecondsFor(session.user));
+  if (restAutostart.value === "on" && !cardio.value) startRest(restSecondsFor(session.user));
   if (afterLog.value === "clear" || afterLog.value === "clear-fill") clearForm();
   else if (afterLog.value === "keep-flash") loggedFlash.value = true;
   else confirmed.value = entry;
@@ -159,7 +168,11 @@ function pickWeight(w: number) {
 }
 
 const formValid = computed(() =>
-  mode.value === "sets" ? validSets(setRows.value) : validSets([{ weight: weight.value, reps: reps.value }]),
+  cardio.value
+    ? validMinutes(minutes.value)
+    : mode.value === "sets"
+      ? validSets(setRows.value)
+      : validSets([{ weight: weight.value, reps: reps.value }]),
 );
 // The day this entry is for. Stays put after logging, so backfilling a past workout is quick;
 // a page reload starts from today again.
@@ -201,14 +214,19 @@ const history = computed(() => {
 const records = computed(() => personalRecords(entries.value));
 const recordText = (kinds: PRKind[]) => kinds.map((k) => PR_LABELS[k]).join(", ");
 
-// The lift on the form, compared with the entries before the day it's being logged for.
-const lift = computed(() => ({
-  weight: weight.value,
-  unit: unit.value,
-  reps: reps.value,
-  sets: sets.value,
-  ...(mode.value === "sets" ? { set_details: setRows.value } : {}),
-}));
+// The lift (or cardio time) on the form, compared with the entries before the day it's being
+// logged for.
+const lift = computed(() =>
+  cardio.value
+    ? { weight: null, unit: unit.value, reps: null, sets: null, duration_seconds: minutes.value * 60 }
+    : {
+        weight: weight.value,
+        unit: unit.value,
+        reps: reps.value,
+        sets: sets.value,
+        ...(mode.value === "sets" ? { set_details: setRows.value } : {}),
+      },
+);
 const priorEntries = computed(() => {
   if (isToday.value) return entries.value;
   const moment = atDay(logDay.value);
@@ -217,9 +235,17 @@ const priorEntries = computed(() => {
 const previous = computed(() =>
   isToday.value ? entries.value[0] : entryBefore(entries.value, atDay(logDay.value)),
 );
-const comparison = computed(() =>
-  previous.value ? compareToLast(lift.value, previous.value) : null,
-);
+// Lifts: est. 1RM and volume against last time. Cardio: longer is better.
+const comparison = computed(() => {
+  const prev = previous.value;
+  if (!prev) return null;
+  if (cardio.value) {
+    if (prev.duration_seconds == null) return null; // an old lift entry, before a type change
+    return compareTime(minutes.value * 60, prev);
+  }
+  const c = compareToLast(lift.value, prev);
+  return { status: c.status, text: describeDiff(c, unit.value) };
+});
 const upcomingRecords = computed(() => wouldSetRecords(lift.value, priorEntries.value));
 const NUDGE = { beat: "Beats last time", match: "Matches last time", below: "Below last time" };
 
@@ -228,7 +254,11 @@ function prefill() {
   // Last time's mode wins: a per-set last time opens per set with the same sets, a quick one
   // opens quick. With no history, the mode from Settings applies (see `mode` above).
   const prev = last.value;
-  if (prev) {
+  if (cardio.value) {
+    if (prev?.duration_seconds) minutes.value = Math.max(1, Math.round(prev.duration_seconds / 60));
+    return;
+  }
+  if (prev && prev.weight !== null && prev.reps !== null && prev.sets !== null) {
     weight.value = round(convert(prev.weight, prev.unit, unit.value));
     reps.value = prev.reps;
     sets.value = prev.sets;
@@ -279,9 +309,11 @@ async function save() {
   saving.value = true;
   try {
     const body = {
-      ...(mode.value === "sets"
-        ? { set_details: setRows.value.map((x) => ({ ...x })) }
-        : { weight: weight.value, reps: reps.value, sets: sets.value }),
+      ...(cardio.value
+        ? { duration_seconds: minutes.value * 60 }
+        : mode.value === "sets"
+          ? { set_details: setRows.value.map((x) => ({ ...x })) }
+          : { weight: weight.value, reps: reps.value, sets: sets.value }),
       // When it was lifted, not when it reaches the server (it may wait in the queue).
       performed_at: isToday.value ? new Date().toISOString() : atDay(logDay.value),
       client_id: newClientId(),
@@ -459,6 +491,7 @@ const time = (iso: string) =>
         <span class="muted">Last time · {{ relativeDay(last.performed_at) }}</span>
         <strong>{{ formatEntry(last) }}</strong>
       </template>
+      <span v-else-if="cardio" class="muted">No logs yet. Log your time; longer than last time is progress.</span>
       <span v-else class="muted">No logs yet. Your first entry sets the baseline.</span>
     </section>
 
@@ -491,7 +524,8 @@ const time = (iso: string) =>
     </button>
 
     <form v-show="!confirmed" class="stack log-form" @submit.prevent="save">
-      <div class="segmented" role="group" aria-label="How to log">
+      <Stepper v-if="cardio" v-model="minutes" label="Minutes" :step="5" :min="1" :max="1440" />
+      <div v-else class="segmented" role="group" aria-label="How to log">
         <button type="button" :aria-pressed="mode === 'quick'" @click="switchMode('quick')">
           Quick
         </button>
@@ -499,7 +533,7 @@ const time = (iso: string) =>
           Per set
         </button>
       </div>
-      <template v-if="mode === 'quick'">
+      <template v-if="!cardio && mode === 'quick'">
         <Stepper
           v-model="weight"
           :label="`Weight (${unit})`"
@@ -513,7 +547,7 @@ const time = (iso: string) =>
           <Stepper v-model="sets" label="Sets" :min="1" :max="100" />
         </div>
       </template>
-      <template v-else>
+      <template v-else-if="!cardio">
         <SetsEditor v-model="setRows" :unit="unit" id-prefix="log" @weight-focus="pillSet = $event" />
         <WeightPills
           :values="pillWeights"
@@ -530,7 +564,7 @@ const time = (iso: string) =>
         aria-live="polite"
       >
         <strong>{{ upcomingRecords.length ? "New PR if you log this" : NUDGE[comparison.status] }}</strong>
-        <span>{{ describeDiff(comparison, unit) }}</span>
+        <span>{{ comparison.text }}</span>
         <span v-if="upcomingRecords.length">{{ recordText(upcomingRecords) }}</span>
       </div>
       <DateField id="log-day" v-model="logDay" label="Date">
@@ -545,7 +579,7 @@ const time = (iso: string) =>
       >
         {{ loggedFlash ? "Logged ✓" : saving ? "Saving…" : isToday ? "Log it" : `Log for ${formatDay(logDay)}` }}
       </button>
-      <RestTimer />
+      <RestTimer v-if="!cardio" />
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
 
