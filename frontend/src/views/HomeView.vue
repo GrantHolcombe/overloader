@@ -275,7 +275,7 @@ function toggleEquipment(type: string) {
           </ul>
         </section>
         <h3 v-if="workoutBoxes.length && dayGroups.length" class="box-title">Not in a workout</h3>
-        <ul v-if="dayGroups.length" class="list day-list">
+        <ul v-if="dayGroups.length" class="list day-list" aria-label="Not in a workout">
           <li v-for="g in dayGroups" :key="g.exercise.id">
             <RouterLink :to="`/exercise/${g.exercise.id}`" class="list-row">
               <span class="grow">

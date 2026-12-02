@@ -64,7 +64,8 @@ test("group a day's exercises into a workout, then ungroup it", async ({ page, s
   await page.getByRole("button", { name: "Ungroup this workout" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ungroup" }).click();
   // Back on the day: the entries are still there, no longer grouped.
-  await expect(page.getByRole("link", { name: /Lat Pulldown/ })).toBeVisible();
+  // Scoped to the day: the full exercise list further down also has a "Lat Pulldown" link.
+  await expect(page.getByRole("list", { name: "Not in a workout" }).getByRole("link", { name: /Lat Pulldown/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Workout: Pull" })).toHaveCount(0);
 });
 
