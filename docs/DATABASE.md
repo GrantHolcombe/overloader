@@ -22,6 +22,7 @@ erDiagram
         varchar email UK "lower-cased; the identity"
         varchar unit "lb | kg, display unit"
         varchar log_mode "quick | sets, how new exercises open"
+        int rest_seconds "rest timer, 15-900, default 120"
         bool beta "sees Settings > Beta"
         jsonb experiments "beta UI choices {id: variant}"
         timestamptz created_at
@@ -87,7 +88,8 @@ erDiagram
 ## Notes
 
 - **app_user**: created on first successful sign-in. No name or password is stored. `log_mode`
-  (migration `0006`) is the Settings choice for how an exercise with no history opens.
+  (migration `0006`) is the Settings choice for how an exercise with no history opens;
+  `rest_seconds` (migration `0010`) is the rest timer's interval between sets.
 - **email_login_code**: not linked to `app_user`, because a code can be requested before the
   account exists. Rows older than a day are deleted whenever a new code is requested. The same
   table backs the rate limits (3 per address per 15 minutes, 10 per day, 10 per IP per hour).

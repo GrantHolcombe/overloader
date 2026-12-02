@@ -85,6 +85,21 @@ def test_default_log_mode(client, signed_in):
     assert client.patch("/api/me", json={"log_mode": "fast"}, headers=headers).status_code == 422
 
 
+def test_rest_interval(client, signed_in):
+    """The rest timer's interval: 2:00 by default, saved on the account, 15 s to 15 min."""
+    headers = signed_in()
+    assert client.get("/api/me", headers=headers).json()["rest_seconds"] == 120
+
+    me = client.patch("/api/me", json={"rest_seconds": 90}, headers=headers).json()
+    assert (me["rest_seconds"], me["log_mode"]) == (90, "quick")  # other settings untouched
+    assert client.get("/api/me", headers=headers).json()["rest_seconds"] == 90
+
+    for bad in (0, 14, 901, "two minutes"):
+        res = client.patch("/api/me", json={"rest_seconds": bad}, headers=headers)
+        assert res.status_code == 422, bad
+    assert client.get("/api/me", headers=headers).json()["rest_seconds"] == 90
+
+
 def test_dev_code_file_only_in_dev(tmp_path, monkeypatch):
     """The Playwright tests read codes from DEV_CODE_DIR; any other ENV never writes one."""
     from app.config import get_settings

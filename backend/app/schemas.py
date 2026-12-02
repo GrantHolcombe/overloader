@@ -33,6 +33,7 @@ class UserOut(BaseModel):
     email: str
     unit: Unit
     log_mode: LogMode
+    rest_seconds: int = 120
     beta: bool = False
     experiments: dict[str, str] = {}
 
@@ -47,6 +48,7 @@ class UserUpdate(BaseModel):
 
     unit: Unit | None = None
     log_mode: LogMode | None = None
+    rest_seconds: Annotated[int, Field(ge=15, le=900)] | None = None
     # Beta users only. Replaces all choices. Ids and variants are short slugs; the app's
     # registry decides what they mean and ignores anything it doesn't know.
     experiments: (
