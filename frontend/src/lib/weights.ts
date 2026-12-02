@@ -4,7 +4,7 @@
 // "scaled": with history, four steps around what you actually lift (two lighter, your last, and
 // one past your best); without history, a starting range for the exercise's equipment and muscle
 // group. "fixed": 25 · 50 · 75 · 100 lb (10 · 20 · 30 · 40 kg) for everything.
-import { convert, liftMetrics, type LogEntry, type Unit } from "./lifting";
+import { CARDIO, convert, liftMetrics, type LogEntry, type Unit } from "./lifting";
 
 type Kind = { equipment: string; muscle_group: string };
 
@@ -44,7 +44,8 @@ export function quickWeights(
   history: LogEntry[],
   variant: "scaled" | "fixed" | "off",
 ): number[] {
-  if (variant === "off" || exercise.equipment === "Band") return [];
+  // Bands have no number to pick; cardio logs a time.
+  if (variant === "off" || exercise.equipment === "Band" || exercise.muscle_group === CARDIO) return [];
   if (variant === "fixed") return FIXED[unit];
 
   // Your history: the last entry's top set and your best top set, in this unit.

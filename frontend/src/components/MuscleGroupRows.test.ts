@@ -5,7 +5,7 @@ import type { GroupRow } from "../lib/summary";
 import MuscleGroupRows from "./MuscleGroupRows.vue";
 import SummaryStats from "./SummaryStats.vue";
 
-const t = (sets: number, exercises: string[] = []) => ({ days: 1, sets, reps: sets * 5, volume: sets * 500, exercises });
+const t = (sets: number, exercises: string[] = []) => ({ days: 1, sets, reps: sets * 5, volume: sets * 500, cardioSeconds: 0, exercises });
 const rows: GroupRow[] = [
   { group: "Back", ...t(6, ["Row", "Pulldown"]), previous: t(4) },
   { group: "Legs", ...t(0), previous: t(3) },
@@ -35,6 +35,24 @@ describe("MuscleGroupRows", () => {
     expect(w.findAll("li")[0]!.text()).toContain("+2");
     expect(w.findAll("li")[1]!.text()).toContain("3 sets last week");
     expect(w.find(".legend").text()).toContain("Last week");
+  });
+
+  it("lists Cardio by time, without bars", () => {
+    const cardio = {
+      group: "Cardio",
+      ...t(0, ["Treadmill"]),
+      cardioSeconds: 1800,
+      previous: { ...t(0), cardioSeconds: 1200 },
+    };
+    const compare = { now: "This week", before: "Last week", beforeText: "last week" };
+    const w = mount(MuscleGroupRows, { props: { groups: [...rows, cardio], unit: "lb", compare } });
+    const last = w.findAll("li").at(-1)!;
+    expect(last.text()).toContain("Cardio");
+    expect(last.text()).toContain("30 min");
+    expect(last.text()).toContain("+10 min");
+    expect(last.text()).toContain("Treadmill");
+    expect(last.text()).not.toContain("sets");
+    expect(last.find(".bars").exists()).toBe(false);
   });
 });
 

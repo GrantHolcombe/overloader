@@ -57,6 +57,7 @@ describe("totals", () => {
       sets: 9,
       reps: 30 + 13 + 32,
       volume: 3000 + 135 * 8 + 155 * 5, // bodyweight sets add nothing
+      cardioSeconds: 0,
       exercises: ["Bench Press", "Pull-Up"],
     });
   });

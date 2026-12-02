@@ -1,7 +1,7 @@
 // Weekly training summary: totals for a week and per muscle group, compared with the week
 // before. Pure functions over log entries (each with its exercise), so the muscle-group heat map
 // can reuse the per-group totals later.
-import { dayKey, liftMetrics, setsOf, shiftDay, type LogEntry, type Unit } from "./lifting";
+import { CARDIO, dayKey, liftMetrics, setsOf, shiftDay, type LogEntry, type Unit } from "./lifting";
 
 /** Always listed, trained or not, so a skipped group stands out. Others appear when logged. */
 export const MAIN_GROUPS = ["Chest", "Back", "Legs", "Shoulders", "Arms", "Core"] as const;
@@ -15,6 +15,8 @@ export interface Totals {
   reps: number;
   /** Weight × reps over every set, in the display unit. Bodyweight sets (0) add sets, not volume. */
   volume: number;
+  /** Time on cardio, which adds no sets, reps or volume. */
+  cardioSeconds: number;
   /** Exercise names, in the order first done. */
   exercises: string[];
 }
@@ -52,7 +54,7 @@ export function formatWeek(start: string): string {
     : `${month(start)} ${date(start)} – ${month(end)} ${date(end)}`;
 }
 
-const empty = (): Totals => ({ days: 0, sets: 0, reps: 0, volume: 0, exercises: [] });
+const empty = (): Totals => ({ days: 0, sets: 0, reps: 0, volume: 0, cardioSeconds: 0, exercises: [] });
 
 export function totals(entries: SummaryEntry[], unit: Unit): Totals {
   const t = empty();
@@ -63,6 +65,7 @@ export function totals(entries: SummaryEntry[], unit: Unit): Totals {
     t.sets += sets.length;
     t.reps += sets.reduce((sum, s) => sum + s.reps, 0);
     t.volume += liftMetrics(entry, unit).volume;
+    t.cardioSeconds += entry.duration_seconds ?? 0;
     if (!t.exercises.includes(entry.exercise.name)) t.exercises.push(entry.exercise.name);
   }
   t.days = days.size;
@@ -106,14 +109,16 @@ export function summarizeWeek(entries: SummaryEntry[], start: string, unit: Unit
 /**
  * Totals per muscle group for some entries, each with the same group's totals from `before`
  * (empty when there's nothing to compare with, e.g. one workout). Every main group is listed,
- * trained or not; most sets first, untrained main groups last in body order. Used by the week
- * summary and the workout summary, so they read the same.
+ * trained or not; most sets first, untrained main groups last in body order. Cardio, when
+ * logged, comes last (it has time, not sets). Used by the week summary and the workout summary,
+ * so they read the same.
  */
 export function groupRows(entries: SummaryEntry[], before: SummaryEntry[], unit: Unit): GroupRow[] {
   const now = byGroup(entries);
   const then = byGroup(before);
   const names = new Set<string>([...MAIN_GROUPS, ...now.keys(), ...then.keys()]);
   const order = (g: string) => {
+    if (g === CARDIO) return MAIN_GROUPS.length + 1;
     const i = (MAIN_GROUPS as readonly string[]).indexOf(g);
     return i === -1 ? MAIN_GROUPS.length : i;
   };
@@ -123,7 +128,13 @@ export function groupRows(entries: SummaryEntry[], before: SummaryEntry[], unit:
       ...totals(now.get(group) ?? [], unit),
       previous: totals(then.get(group) ?? [], unit),
     }))
-    .sort((a, b) => b.sets - a.sets || order(a.group) - order(b.group) || a.group.localeCompare(b.group));
+    .sort(
+      (a, b) =>
+        Number(a.group === CARDIO) - Number(b.group === CARDIO) ||
+        b.sets - a.sets ||
+        order(a.group) - order(b.group) ||
+        a.group.localeCompare(b.group),
+    );
 }
 
 /** "+3", "−2" or "" for no change, for "vs last week" labels. */
@@ -187,7 +198,8 @@ export function muscleLoad(entries: SummaryEntry[], asOf?: string): GroupLoad[] 
     const sets = setsOf(entry).length;
     const weighted = sets * (asOf ? freshness(daysBetween(day, asOf)) : 1);
     const group = entry.exercise.muscle_group;
-    if (group === "Other") continue;
+    // Cardio has no sets to shade with; "Other" belongs to no group.
+    if (group === "Other" || group === CARDIO) continue;
     const into = group === "Full body" ? body : own.get(group) ?? { sets: 0, weighted: 0, last: "" };
     into.sets += sets;
     into.weighted += weighted;

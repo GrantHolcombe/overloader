@@ -84,9 +84,12 @@ export type PendingEntry = LogEntry & { client_id: string };
 export function toEntry(item: QueuedLog, id = -1): PendingEntry {
   const { body } = item;
   const set_details = "set_details" in body ? body.set_details : [];
-  const summary = "set_details" in body
-    ? summarizeSets(body.set_details)
-    : { weight: body.weight, reps: body.reps, sets: body.sets };
+  const summary =
+    "duration_seconds" in body
+      ? { weight: null, reps: null, sets: null, duration_seconds: body.duration_seconds }
+      : "set_details" in body
+        ? summarizeSets(body.set_details)
+        : { weight: body.weight, reps: body.reps, sets: body.sets };
   return {
     id,
     exercise_id: item.exercise_id,

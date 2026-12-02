@@ -11,10 +11,12 @@ export interface LogEntry {
   id: number;
   exercise_id: number;
   /** For a per-set entry: the heaviest set's weight and reps, and the number of sets. */
-  weight: number;
+  weight: number | null;
   unit: Unit;
-  reps: number;
-  sets: number;
+  reps: number | null;
+  sets: number | null;
+  /** Cardio only: how long, in seconds (1 s to 24 h). Weight, reps and sets are then null. */
+  duration_seconds?: number | null;
   /** Empty for a quick entry (every set the same weight and reps). */
   set_details: SetValues[];
   performed_at: string;
@@ -22,13 +24,37 @@ export interface LogEntry {
   workout_id?: number | null;
 }
 
-export type Metric = "top" | "e1rm" | "volume";
+export type Metric = "top" | "e1rm" | "volume" | "minutes";
 
 export const METRICS: { value: Metric; label: string; hint: string }[] = [
   { value: "top", label: "Top weight", hint: "Heaviest weight logged that day" },
   { value: "e1rm", label: "Est. 1RM", hint: "Estimated one-rep max (Epley formula)" },
   { value: "volume", label: "Volume", hint: "Weight × reps of every set, summed for the day" },
 ];
+
+/** Cardio exercises chart time only. */
+export const CARDIO_METRICS: { value: Metric; label: string; hint: string }[] = [
+  { value: "minutes", label: "Time", hint: "Minutes logged that day" },
+];
+
+/** The muscle group whose exercises log a time instead of weight × reps × sets. */
+export const CARDIO = "Cardio";
+
+/** A cardio entry: a time, no weight, reps or sets. */
+export function isCardio(entry: { duration_seconds?: number | null }): boolean {
+  return entry.duration_seconds != null;
+}
+
+/** "45 s", "30 min", "12 min 30 s", "1 h 5 min". */
+export function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = s % 60;
+  if (h) return `${h} h${m ? ` ${m} min` : ""}`;
+  return rest ? `${m} min ${rest} s` : `${m} min`;
+}
 
 const LB_PER_KG = 2.2046226218;
 
@@ -42,19 +68,25 @@ export function estimatedOneRepMax(weight: number, reps: number): number {
   return reps <= 1 ? weight : weight * (1 + reps / 30);
 }
 
-/** A quick entry or a lift on the form; set_details, when present, wins over weight/reps/sets. */
+/**
+ * A quick entry or a lift on the form; set_details, when present, wins over weight/reps/sets.
+ * A cardio entry (null weight, reps and sets; a duration) has no sets at all.
+ */
 export interface LiftValues {
-  weight: number;
+  weight: number | null;
   unit: Unit;
-  reps: number;
-  sets: number;
+  reps: number | null;
+  sets: number | null;
   set_details?: SetValues[];
+  duration_seconds?: number | null;
 }
 
-/** Every set of a lift, in its own unit (a quick entry's sets are all the same). */
+/** Every set of a lift, in its own unit (a quick entry's sets are all the same). None for cardio. */
 export function setsOf(lift: LiftValues): SetValues[] {
   if (lift.set_details?.length) return lift.set_details;
-  return Array.from({ length: lift.sets }, () => ({ weight: lift.weight, reps: lift.reps }));
+  const { weight, reps, sets } = lift;
+  if (weight === null || reps === null || sets === null) return [];
+  return Array.from({ length: sets }, () => ({ weight, reps }));
 }
 
 /** A quick summary of per-set detail, as the API stores it: the heaviest set (the first one
@@ -81,7 +113,10 @@ export function validSets(sets: SetValues[]): boolean {
   );
 }
 
-/** Top weight, best est. 1RM and total volume of a lift, converted to `unit`. */
+/**
+ * Top weight, best est. 1RM and total volume of a lift, converted to `unit`; and minutes, for a
+ * cardio entry (whose weight metrics are all 0).
+ */
 export function liftMetrics(lift: LiftValues, unit: Unit): Record<Metric, number> {
   let top = 0;
   let e1rm = 0;
@@ -92,7 +127,7 @@ export function liftMetrics(lift: LiftValues, unit: Unit): Record<Metric, number
     e1rm = Math.max(e1rm, estimatedOneRepMax(w, set.reps));
     volume += w * set.reps;
   }
-  return { top, e1rm, volume };
+  return { top, e1rm, volume, minutes: (lift.duration_seconds ?? 0) / 60 };
 }
 
 export function entryValue(entry: LogEntry, metric: Metric, unit: Unit): number {
@@ -147,7 +182,7 @@ export interface DayPoint {
   value: number;
 }
 
-/** One point per day, oldest first: the best entry (top, e1rm) or the total (volume). */
+/** One point per day, oldest first: the best entry (top, e1rm) or the total (volume, minutes). */
 export function dailySeries(entries: LogEntry[], metric: Metric, unit: Unit): DayPoint[] {
   const byDay = new Map<string, number>();
   for (const e of entries) {
@@ -155,7 +190,7 @@ export function dailySeries(entries: LogEntry[], metric: Metric, unit: Unit): Da
     const v = entryValue(e, metric, unit);
     const prev = byDay.get(key);
     if (prev === undefined) byDay.set(key, v);
-    else byDay.set(key, metric === "volume" ? prev + v : Math.max(prev, v));
+    else byDay.set(key, metric === "volume" || metric === "minutes" ? prev + v : Math.max(prev, v));
   }
   return [...byDay.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -174,8 +209,9 @@ export function formatWeight(weight: number, unit: Unit): string {
 
 /** Compact form for lists that show several entries on one line: "105 lb × 8 × 3". */
 export function formatShort(e: LogEntry): string {
+  if (isCardio(e)) return formatDuration(e.duration_seconds!);
   if (e.set_details.length) return formatSets(e);
-  return `${formatWeight(e.weight, e.unit)} × ${e.reps} × ${e.sets}`;
+  return `${formatWeight(e.weight ?? 0, e.unit)} × ${e.reps} × ${e.sets}`;
 }
 
 const num = (n: number) => (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -186,8 +222,9 @@ function formatSets(e: LiftValues): string {
 }
 
 export function formatEntry(e: LogEntry): string {
+  if (isCardio(e)) return formatDuration(e.duration_seconds!);
   if (e.set_details.length) return `${e.sets} ${e.sets === 1 ? "set" : "sets"}: ${formatSets(e)}`;
-  return `${formatWeight(e.weight, e.unit)} × ${e.reps} reps × ${e.sets} ${e.sets === 1 ? "set" : "sets"}`;
+  return `${formatWeight(e.weight ?? 0, e.unit)} × ${e.reps} reps × ${e.sets} ${e.sets === 1 ? "set" : "sets"}`;
 }
 
 export function relativeDay(iso: string, now = new Date()): string {
@@ -211,6 +248,8 @@ const ALIASES: [RegExp, string][] = [
   [/leg extension/i, "quad extension"],
   [/calf raise/i, "calves"],
   [/pulldown/i, "pull down lat"],
+  [/ski erg/i, "skierg ski ergometer"],
+  [/rowing machine/i, "rower erg ergometer"],
 ];
 
 export function matches(
@@ -233,12 +272,13 @@ export function matches(
 // Personal records and "beat last time"
 // ---------------------------------------------------------------------------------------------
 
-export type PRKind = "weight" | "e1rm" | "volume";
+export type PRKind = "weight" | "e1rm" | "volume" | "time";
 
 export const PR_LABELS: Record<PRKind, string> = {
   weight: "Heaviest weight",
   e1rm: "Best est. 1RM",
   volume: "Most volume",
+  time: "Longest time",
 };
 
 // Entries can be in different units, so records are compared in kg. Anything closer than this
@@ -247,10 +287,13 @@ const EPSILON_KG = 0.01;
 
 function inKg(lift: LiftValues): Record<PRKind, number> {
   const m = liftMetrics(lift, "kg");
-  return { weight: m.top, e1rm: m.e1rm, volume: m.volume };
+  return { weight: m.top, e1rm: m.e1rm, volume: m.volume, time: lift.duration_seconds ?? 0 };
 }
 
-const KINDS: PRKind[] = ["weight", "e1rm", "volume"];
+const LIFT_KINDS: PRKind[] = ["weight", "e1rm", "volume"];
+const ALL_KINDS: PRKind[] = [...LIFT_KINDS, "time"];
+/** The records an entry can set: weights for a lift, a longer time (in seconds) for cardio. */
+const kindsOf = (lift: LiftValues): PRKind[] => (isCardio(lift) ? ["time"] : LIFT_KINDS);
 
 function chronological(entries: LogEntry[]): LogEntry[] {
   return [...entries].sort((a, b) => a.performed_at.localeCompare(b.performed_at) || a.id - b.id);
@@ -270,9 +313,9 @@ export function personalRecords(entries: LogEntry[]): Map<number, PRKind[]> {
       continue;
     }
     const current = best;
-    const beaten = KINDS.filter((k) => m[k] > current[k] + EPSILON_KG);
+    const beaten = kindsOf(entry).filter((k) => m[k] > current[k] + EPSILON_KG);
     if (beaten.length) records.set(entry.id, beaten);
-    for (const k of KINDS) current[k] = Math.max(current[k], m[k]);
+    for (const k of ALL_KINDS) current[k] = Math.max(current[k], m[k]);
   }
   return records;
 }
@@ -282,7 +325,7 @@ export function wouldSetRecords(lift: LiftValues, entries: LogEntry[]): PRKind[]
   if (!entries.length) return [];
   const m = inKg(lift);
   const history = entries.map(inKg);
-  return KINDS.filter((k) => history.every((h) => m[k] > h[k] + EPSILON_KG));
+  return kindsOf(lift).filter((k) => history.every((h) => m[k] > h[k] + EPSILON_KG));
 }
 
 /** The latest entry before a moment ("last time" when backfilling a past day). */
@@ -326,7 +369,7 @@ export function compareToLast(lift: LiftValues, last: LogEntry): Comparison {
     status,
     basis: perSet ? "sets" : "quick",
     weightDiff: Math.round((top(mine, lift.unit) - top(theirs, last.unit)) * 100) / 100,
-    repsDiff: perSet ? totalReps(mine) - totalReps(theirs) : lift.reps - last.reps,
+    repsDiff: perSet ? totalReps(mine) - totalReps(theirs) : (lift.reps ?? 0) - (last.reps ?? 0),
     setsDiff: mine.length - theirs.length,
   };
 }
@@ -342,6 +385,22 @@ export function describeDiff(c: Comparison, unit: Unit): string {
   const reps =
     c.basis === "sets" ? count(c.repsDiff, "total rep", "total reps") : count(c.repsDiff, "rep", "reps");
   return [weight, reps, count(c.setsDiff, "set", "sets")].join(" · ");
+}
+
+export interface TimeComparison {
+  status: "beat" | "match" | "below";
+  /** "+5 min", "same time", "−2 min 30 s". */
+  text: string;
+}
+
+/** A cardio time compared with last time's: longer is better. */
+export function compareTime(seconds: number, last: LogEntry): TimeComparison {
+  const diff = Math.round(seconds - (last.duration_seconds ?? 0));
+  if (diff === 0) return { status: "match", text: "same time" };
+  return {
+    status: diff > 0 ? "beat" : "below",
+    text: `${diff > 0 ? "+" : "−"}${formatDuration(Math.abs(diff))}`,
+  };
 }
 
 /**

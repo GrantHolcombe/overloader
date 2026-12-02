@@ -101,8 +101,17 @@ class Exercise(Base):
         return self.retired_at is not None
 
 
+# A lift has weight, reps and sets and no duration; cardio has only a duration (1 s to 24 h).
+LIFT_OR_CARDIO = (
+    "(duration_seconds IS NULL AND weight IS NOT NULL AND reps IS NOT NULL AND sets IS NOT NULL)"
+    " OR (duration_seconds BETWEEN 1 AND 86400 AND weight IS NULL AND reps IS NULL"
+    " AND sets IS NULL)"
+)
+
+
 class LogEntry(Base):
-    """One logged exercise: a weight lifted for `reps` reps, `sets` times."""
+    """One logged exercise: a weight lifted for `reps` reps, `sets` times. Or, for a cardio
+    exercise (muscle group Cardio), a duration, with weight, reps and sets left empty."""
 
     __tablename__ = "log_entry"
 
@@ -110,10 +119,11 @@ class LogEntry(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
     exercise_id: Mapped[int] = mapped_column(ForeignKey("exercise.id"))
     # Stored in the unit it was entered in, so changing the display unit never rewrites history.
-    weight: Mapped[Decimal] = mapped_column(Numeric(7, 2))
+    weight: Mapped[Decimal | None] = mapped_column(Numeric(7, 2))
     unit: Mapped[str] = mapped_column(String(2))
-    reps: Mapped[int] = mapped_column(Integer)
-    sets: Mapped[int] = mapped_column(Integer)
+    reps: Mapped[int | None] = mapped_column(Integer)
+    sets: Mapped[int | None] = mapped_column(Integer)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
     performed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -138,6 +148,7 @@ class LogEntry(Base):
         CheckConstraint("unit IN ('lb', 'kg')", name="log_entry_unit"),
         CheckConstraint("reps BETWEEN 1 AND 1000", name="log_entry_reps"),
         CheckConstraint("sets BETWEEN 1 AND 100", name="log_entry_sets"),
+        CheckConstraint(LIFT_OR_CARDIO, name="log_entry_lift_or_cardio"),
         Index("log_entry_user_exercise_time", "user_id", "exercise_id", "performed_at"),
         Index("log_entry_workout", "workout_id"),
         Index(
