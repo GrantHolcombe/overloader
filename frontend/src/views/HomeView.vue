@@ -173,7 +173,7 @@ function toggleEquipment(type: string) {
   <main>
     <header class="topbar">
       <img src="/favicon.svg" alt="" width="36" height="36" class="logo" />
-      <h1>Overloader</h1>
+      <h1>PumpMap</h1>
       <RouterLink to="/routines" class="btn btn-ghost icon-btn" aria-label="Routines">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path d="M9 6h11M9 12h11M9 18h11" />

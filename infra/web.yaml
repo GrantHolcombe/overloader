@@ -1,13 +1,13 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Overloader frontend: the S3 bucket the built PWA is served from, readable only from Cloudflare
-  (the overloader-edge Worker fetches from it), plus permission for the GitHub deploy role to
+  PumpMap frontend: the S3 bucket the built PWA is served from, readable only from Cloudflare
+  (the pumpmap-edge Worker fetches from it), plus permission for the GitHub deploy role to
   upload to it. Stack 3; deploy in us-west-2 after registry.yaml. See infra/README.md.
 
 Parameters:
   DeployRoleName:
     Type: String
-    Default: overloader-github-deploy
+    Default: pumpmap-github-deploy
     Description: The role from the registry stack that GitHub Actions uses.
 
 Resources:
@@ -16,7 +16,7 @@ Resources:
     Properties:
       # Not named after the hostname: the Worker addresses it directly, so the app's domain can
       # change without a new bucket.
-      BucketName: !Sub overloader-web-${AWS::AccountId}
+      BucketName: !Sub pumpmap-web-${AWS::AccountId}
       WebsiteConfiguration:
         IndexDocument: index.html
       # Allow a bucket policy that grants public reads (restricted below to Cloudflare).
@@ -73,7 +73,7 @@ Resources:
     Type: AWS::IAM::RolePolicy
     Properties:
       RoleName: !Ref DeployRoleName
-      PolicyName: overloader-web-deploy
+      PolicyName: pumpmap-web-deploy
       PolicyDocument:
         Version: "2012-10-17"
         Statement:

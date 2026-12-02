@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 // Runs on desktop and phone size: sign in, see the home screen, sign out.
 test("sign in with an emailed code, then sign out", async ({ page, signIn }) => {
   await signIn();
-  await expect(page.getByRole("heading", { name: "Overloader" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "PumpMap" })).toBeVisible();
   await expect(page.getByLabel("Find an exercise")).toBeVisible();
 
   await page.getByRole("link", { name: "Settings" }).click();

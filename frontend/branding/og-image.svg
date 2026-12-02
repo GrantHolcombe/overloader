@@ -17,8 +17,8 @@
     <path d="M176 400 L256 336 L336 400" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <g font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
-    <text x="530" y="285" fill="#f2f3f5" font-size="92" font-weight="700">Overloader</text>
+    <text x="530" y="285" fill="#f2f3f5" font-size="92" font-weight="700">PumpMap</text>
     <text x="534" y="360" fill="#ff7a1a" font-size="44" font-weight="600">Log your lifts. Beat last time.</text>
-    <text x="534" y="420" fill="#9aa1ad" font-size="32">Fast set logging, PRs and progress charts.</text>
+    <text x="534" y="420" fill="#9aa1ad" font-size="32">Fast set logging, PRs and a muscle heat map.</text>
   </g>
 </svg>

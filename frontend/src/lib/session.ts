@@ -14,7 +14,7 @@ export interface User {
   experiments?: Record<string, string>;
 }
 
-const KEY = "overloader.session";
+const KEY = "pumpmap.session";
 
 function load(): { token: string | null; user: User | null } {
   try {

@@ -10,7 +10,7 @@ const inSafari = isIOSSafari();
 </script>
 
 <template>
-  <AppModal :open="open" title="Add Overloader to your Home Screen" @close="emit('close')">
+  <AppModal :open="open" title="Add PumpMap to your Home Screen" @close="emit('close')">
     <p class="muted intro">It opens full screen like an app, works offline, and you stay signed in.</p>
     <p v-if="!inSafari" class="note">
       Open this page in <strong>Safari</strong> first. Other iPhone browsers may not offer Add to

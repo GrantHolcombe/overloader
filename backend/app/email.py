@@ -7,7 +7,7 @@ import httpx
 
 from app.config import get_settings
 
-log = logging.getLogger("overloader.email")
+log = logging.getLogger("pumpmap.email")
 
 
 class EmailError(Exception):
@@ -32,14 +32,14 @@ def send_code(email: str, code: str, minutes: int) -> None:
         "https://api.resend.com/emails",
         headers={
             "Authorization": f"Bearer {settings.resend_api_key}",
-            "User-Agent": "overloader/0.1",
+            "User-Agent": "pumpmap/0.1",
         },
         json={
             "from": settings.signin_email_from,
             "to": [email],
-            "subject": f"{code} is your Overloader sign-in code",
+            "subject": f"{code} is your PumpMap sign-in code",
             "text": (
-                f"Your Overloader sign-in code is {code}\n\n"
+                f"Your PumpMap sign-in code is {code}\n\n"
                 f"Enter it on the sign-in screen within {minutes} minutes. It works once.\n\n"
                 "If you didn't ask to sign in, you can ignore this email; "
                 "nobody can get in without the code.\n"

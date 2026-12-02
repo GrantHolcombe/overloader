@@ -1,4 +1,6 @@
-# Overloader
+# PumpMap
+
+*Formerly Overloader (working name).*
 
 A lifting log built for the gym floor: find an exercise, log weight × reps × sets in a couple of
 taps, see what you did last time, and chart every entry to keep progressive overload on track.
@@ -56,8 +58,8 @@ npm run dev
 **Container image** (what production runs: AWS Lambda through the Lambda Web Adapter):
 
 ```powershell
-docker build -t overloader-api backend
-docker run -p 8080:8080 -e ENV=dev -e DATABASE_URL=... -e JWT_SECRET=... overloader-api
+docker build -t pumpmap-api backend
+docker run -p 8080:8080 -e ENV=dev -e DATABASE_URL=... -e JWT_SECRET=... pumpmap-api
 ```
 
 The same image runs migrations and the catalog sync (`alembic upgrade head`,

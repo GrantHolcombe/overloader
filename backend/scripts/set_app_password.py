@@ -1,4 +1,4 @@
-"""Give the API's database role (overloader_app) a new password and hand its connection string
+"""Give the API's database role (pumpmap_app) a new password and hand its connection string
 and a fresh JWT secret to the clipboard, without either ever being shown on screen.
 
     .venv\\Scripts\\python scripts\\set_app_password.py
@@ -9,8 +9,8 @@ works but saves the password in psql's history file.
 
 Steps:
   1. Paste the branch's DIRECT owner connection string (hidden prompt; e.g. prod, database
-     overloader, role neondb_owner, pooling off).
-  2. A random password is set on overloader_app.
+     pumpmap, role neondb_owner, pooling off).
+  2. A random password is set on pumpmap_app.
   3. The API's POOLED connection string is built and tested (it can read rows, it can't create
      tables), then copied to the clipboard: paste it into the stack's DatabaseUrl.
   4. Press Enter: a new random JWT secret is copied: paste it into JwtSecret.
@@ -28,7 +28,7 @@ from urllib.parse import quote, urlsplit, urlunsplit
 import psycopg
 from psycopg import sql
 
-ROLE = "overloader_app"
+ROLE = "pumpmap_app"
 
 
 def to_clipboard(text: str) -> None:

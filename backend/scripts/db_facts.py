@@ -43,6 +43,6 @@ with psycopg.connect(url) as conn:
             q("select count(*) from app_user where email like '%@example.com'"),
         )
     print(
-        "overloader_app role exists:",
-        q("select exists(select 1 from pg_roles where rolname = 'overloader_app')"),
+        "pumpmap_app role exists:",
+        q("select exists(select 1 from pg_roles where rolname = 'pumpmap_app')"),
     )

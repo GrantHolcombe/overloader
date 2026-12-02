@@ -2,7 +2,7 @@
 
     .venv\\Scripts\\python scripts\\new_secret.py
 
-For values that must match in two places, such as the origin secret (the overloader-edge
+For values that must match in two places, such as the origin secret (the pumpmap-edge
 Worker's ORIGIN_SECRET and the api stack's OriginSecret): paste it into both, then press Enter
 and the clipboard is cleared. Windows only (uses clip).
 """

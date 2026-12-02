@@ -12,7 +12,7 @@ globalThis.fetch = async (url, init = {}) => {
   const body = files[u.pathname];
   return body ? new Response(body, { status: 200 }) : new Response("NoSuchKey", { status: 404 });
 };
-const req = (path, opts = {}) => new Request("https://overloader.hiregrant.today" + path, opts);
+const req = (path, opts = {}) => new Request("https://pumpmap.app" + path, opts);
 
 // API: proxied with the secret and the client IP; a forged X-Client-IP is overwritten.
 let r = await worker.fetch(req("/api/health?x=1", { headers: { "CF-Connecting-IP": "203.0.113.9", "X-Client-IP": "6.6.6.6" } }), env);
@@ -44,8 +44,8 @@ assert.equal(r.status, 200);
 // Only GET/HEAD for the site; http goes to https; missing config is a clear 503.
 r = await worker.fetch(req("/", { method: "POST" }), env);
 assert.equal(r.status, 405);
-r = await worker.fetch(new Request("http://overloader.hiregrant.today/x"), env);
-assert.equal(r.status, 301); assert.equal(r.headers.get("location"), "https://overloader.hiregrant.today/x");
+r = await worker.fetch(new Request("http://pumpmap.app/x"), env);
+assert.equal(r.status, 301); assert.equal(r.headers.get("location"), "https://pumpmap.app/x");
 r = await worker.fetch(req("/api/health"), { SITE_ORIGIN: env.SITE_ORIGIN });
 assert.equal(r.status, 503);
 console.log("worker routing: all checks pass");

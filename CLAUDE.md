@@ -1,8 +1,12 @@
-# Overloader: notes for Claude sessions
+# PumpMap: notes for Claude sessions
+
+The app is **PumpMap** (pumpmap.app, Grant's call 2026-12-02); "Overloader" was its working
+name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, storage keys), so
+"overloader" should only appear in history (old migrations, the decision log).
 
 - Public repo (portfolio). Never commit secrets: `backend/.env` is git-ignored, and passwords,
   keys and connection strings stay out of chat. Grant enters them himself.
-- Work is tracked on Grant's private GitHub Project "Overloader" (draft cards, not issues, so
+- Work is tracked on Grant's private GitHub Project "PumpMap" (draft cards, not issues, so
   the plan stays private). Move a card to In progress when starting and Done when finished.
 - Layout: `frontend/` (Vue 3 + Vite PWA, port 5180) and `backend/` (FastAPI, port 8000). The
   Vite dev server proxies `/api` to the API, so local dev needs no CORS.
@@ -25,10 +29,10 @@
   need real-world comparison go in as experiments, not as permanent settings.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
-  role can't change IAM. The API connects to Neon as `overloader_app` (migration 0004), never the
+  role can't change IAM. The API connects to Neon as `pumpmap_app` (migration 0004, renamed in 0009), never the
   owner. Secrets are NoEcho api-stack parameters; deploys keep their values.
-- The web app is served by the Cloudflare Worker `overloader-edge` (`cloudflare/edge/worker.js`,
-  pasted into the dashboard) at overloader.hiregrant.today until the final domain: `/api/*` goes to
+- The web app is served by the Cloudflare Worker `pumpmap-edge` (`cloudflare/edge/worker.js`,
+  pasted into the dashboard) at pumpmap.app: `/api/*` goes to
   the Lambda Function URL with the origin secret and `X-Client-IP`, everything else to the S3
   bucket from `infra/web.yaml`.
 - **Tests ship with the feature, not after it** (Grant, 2026-12-01). Every change adds or updates:
