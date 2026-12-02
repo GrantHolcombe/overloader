@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     custom_exercise_limit: int | None = None
     resend_api_key: str | None = None
     signin_email_from: str = "PumpMap <signin@example.com>"
+    # Replies to sign-in emails go here (Cloudflare Email Routing forwards it to Grant).
+    support_email: str = "support@pumpmap.app"
     # Comma-separated. The Vite dev server proxies /api, so this only matters once the
     # frontend is hosted on another origin.
     cors_origins: str = ""

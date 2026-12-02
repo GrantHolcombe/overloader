@@ -8,6 +8,7 @@ import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
 import { session, setUser, signOut, type LogMode } from "../lib/session";
 
+const SUPPORT_EMAIL = "support@pumpmap.app";
 const router = useRouter();
 const error = ref("");
 
@@ -92,6 +93,12 @@ function leave() {
       </div>
 
       <BetaSettings />
+
+      <div>
+        <span class="label">Help</span>
+        <a class="btn btn-block" :href="`mailto:${SUPPORT_EMAIL}`">Email {{ SUPPORT_EMAIL }}</a>
+        <p class="muted small">Questions, bugs or ideas. A real person reads it.</p>
+      </div>
 
       <div class="card">
         <span class="muted">Signed in as</span>

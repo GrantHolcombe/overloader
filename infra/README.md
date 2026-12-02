@@ -208,6 +208,15 @@ Claude sets the repository variable `APP_URL` = `https://pumpmap.app` and runs
 **deploy-web** (asks first). Then open the site on your phone, sign in with your own email, and
 **Add to Home Screen**.
 
+### 13. Cloudflare: support@pumpmap.app
+
+Email → Email Routing for `pumpmap.app`: **Add missing records** (Cloudflare's MX, SPF and DKIM
+on the apex; Resend lives on `send.` so they don't clash), then a routing rule
+`support@pumpmap.app` → *Send to an email* → a verified destination address. The catch-all stays
+off (Drop). Settings links to the address, and sign-in emails set it as **Reply-To**
+(`SUPPORT_EMAIL`, default `support@pumpmap.app`). Receiving only: replying *as* support needs
+Gmail's "Send mail as" later.
+
 ## Day to day
 
 - **Deploy:** push to `main` (backend → API, frontend → app). Or Actions → deploy-api /
