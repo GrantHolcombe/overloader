@@ -13,6 +13,35 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-02: The loader that only worked in dev
+
+**Situation:** On both my PC and my phone, the loading screen only faintly pulsed instead of
+running its animation (the barbell climbing past its two arrows). The loader has a
+reduced-motion fallback that pulses, and that had come up as the likely explanation, but I'd
+never turned that setting on, so I didn't accept it and asked for the real cause.
+
+**What was wrong:** It worked locally and broke only in the production build. The barbell and
+arrows shared one animation rule (speed and loop) with each part's movement named in a separate
+rule. The build's CSS minifier (Lightning CSS) rewrote the shared rule to `animation: none`,
+which threw away the timing and the loop. The only thing left running was the quick fade at the
+end of each cycle: the "pulse". Dev doesn't minify CSS, so the bug never showed there, and
+reduced motion really was off (the browser reported `no-preference`).
+
+**Resolution (PR #13):**
+- Ruled out the setting first, so we chased the right thing.
+- Compared the source CSS with the built CSS in `dist/`, which showed the rewrite.
+- Each part now carries its full animation, name included, so there's nothing for the
+  minifier to merge. Checked in the built CSS.
+- A regression test minifies the component's CSS the way the build does and checks every part
+  still loops. It fails on the old CSS and passes on the fix.
+
+**Why:** A small, front-end-only bug, but a typical one: "works on my machine" because dev and
+production don't run the same pipeline. Noticing it in real use, not settling for a plausible
+explanation, and pinning it with a test that reproduces the production step is how I want any
+bug handled, not just this one.
+
+---
+
 ## 2026-12-02: The knowledge base brings the static-page build with it
 
 **Situation:** The knowledge base card needed public pages built with the app, which was the

@@ -63,19 +63,18 @@ svg {
   stroke-opacity: 0.35;
 }
 /* Three slots, 112 units apart. Each phase holds, then everything steps quickly to the next;
-   after phase 3 the loop starts again at phase 1. */
-.weight,
-.arrow {
-  animation: 1.8s cubic-bezier(0.5, 0, 0.3, 1.3) infinite;
-}
+   after phase 3 the loop starts again at phase 1.
+   Each part gets the whole shorthand, name included: a nameless shared shorthand plus separate
+   animation-name rules was minified to "animation: none" in the production build, leaving
+   only the fade (AppLoader.test.ts checks the built CSS). */
 .weight {
-  animation-name: weight;
+  animation: weight 1.8s cubic-bezier(0.5, 0, 0.3, 1.3) infinite;
 }
 .arrow.top {
-  animation-name: arrow-top;
+  animation: arrow-top 1.8s cubic-bezier(0.5, 0, 0.3, 1.3) infinite;
 }
 .arrow.bottom {
-  animation-name: arrow-bottom;
+  animation: arrow-bottom 1.8s cubic-bezier(0.5, 0, 0.3, 1.3) infinite;
 }
 /* phase 1: 0-27%, step, phase 2: 33-60%, step, phase 3: 67-94%; then the figure fades out,
    resets to phase 1 unseen (so the barbell never slides back down), and fades in. */
