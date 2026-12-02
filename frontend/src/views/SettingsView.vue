@@ -10,6 +10,7 @@ import type { Unit } from "../lib/lifting";
 import { clearRest, formatClock, MAX_REST, MIN_REST, REST_PRESETS, restSecondsFor } from "../lib/rest";
 import { session, setUser, signOut, type LogMode } from "../lib/session";
 
+const SUPPORT_EMAIL = "support@pumpmap.app";
 const router = useRouter();
 const error = ref("");
 
@@ -84,7 +85,7 @@ function leave() {
 
     <section class="stack">
       <div>
-        <span class="label" id="unit-label">Weight unit</span>
+        <span class="label section-title" id="unit-label">Weight unit</span>
         <div class="segmented" role="group" aria-labelledby="unit-label">
           <button :aria-pressed="session.user?.unit === 'lb'" @click="chooseUnit('lb')">Pounds (lb)</button>
           <button :aria-pressed="session.user?.unit === 'kg'" @click="chooseUnit('kg')">Kilograms (kg)</button>
@@ -113,7 +114,7 @@ function leave() {
       </div>
 
       <div>
-        <span class="label" id="rest-label">Rest between sets</span>
+        <span class="label section-title" id="rest-label">Rest between sets</span>
         <div class="segmented presets" role="group" aria-labelledby="rest-label">
           <button
             v-for="p in REST_PRESETS"
@@ -150,6 +151,12 @@ function leave() {
 
       <BetaSettings />
 
+      <div>
+        <span class="label section-title">Help</span>
+        <a class="btn btn-block" :href="`mailto:${SUPPORT_EMAIL}`">Email {{ SUPPORT_EMAIL }}</a>
+        <p class="muted small">Questions, bugs or ideas. A real person reads it.</p>
+      </div>
+
       <div class="card">
         <span class="muted">Signed in as</span>
         <div>{{ session.user?.email }}</div>
@@ -163,6 +170,12 @@ function leave() {
 <style scoped>
 .small {
   font-size: 0.9rem;
+}
+/* Every section in Settings is titled like the switch rows ("Log per set by default"). */
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
 }
 .presets {
   margin-bottom: 12px;

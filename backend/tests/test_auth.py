@@ -100,6 +100,15 @@ def test_rest_interval(client, signed_in):
     assert client.get("/api/me", headers=headers).json()["rest_seconds"] == 90
 
 
+def test_code_email_replies_go_to_support():
+    from app.email import code_email
+
+    msg = code_email("lifter@example.com", "123456", 10)
+    assert msg["reply_to"] == "support@pumpmap.app"
+    assert msg["to"] == ["lifter@example.com"]
+    assert "123456" in msg["subject"] and "support@pumpmap.app" in msg["text"]
+
+
 def test_dev_code_file_only_in_dev(tmp_path, monkeypatch):
     """The Playwright tests read codes from DEV_CODE_DIR; any other ENV never writes one."""
     from app.config import get_settings
