@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -11,10 +12,11 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -30,6 +32,9 @@ class User(Base):
     unit: Mapped[str] = mapped_column(String(2), server_default="lb")
     # How the Exercise screen opens for an exercise with no history: quick or per set.
     log_mode: Mapped[str] = mapped_column(String(5), server_default="quick")
+    # Beta testers see Settings > Beta and pick UI variants (experiments: {id: variant}).
+    beta: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    experiments: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     __table_args__ = (

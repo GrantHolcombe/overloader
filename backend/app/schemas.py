@@ -33,6 +33,8 @@ class UserOut(BaseModel):
     email: str
     unit: Unit
     log_mode: LogMode
+    beta: bool = False
+    experiments: dict[str, str] = {}
 
 
 class TokenOut(BaseModel):
@@ -45,6 +47,18 @@ class UserUpdate(BaseModel):
 
     unit: Unit | None = None
     log_mode: LogMode | None = None
+    # Beta users only. Replaces all choices. Ids and variants are short slugs; the app's
+    # registry decides what they mean and ignores anything it doesn't know.
+    experiments: (
+        Annotated[
+            dict[
+                Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,40}$")],
+                Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,40}$")],
+            ],
+            Field(max_length=20),
+        ]
+        | None
+    ) = None
 
 
 # The choices for custom exercises and the values catalog/exercises.csv may use, so the app's

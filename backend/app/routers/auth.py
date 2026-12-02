@@ -58,6 +58,8 @@ def me(user: CurrentUser) -> UserOut:
 
 @router.patch("/me")
 def update_me(body: UserUpdate, user: CurrentUser, db: DB) -> UserOut:
+    if body.experiments is not None and not user.beta:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Experiments are for beta testers")
     for field, value in body.model_dump(exclude_none=True).items():
         setattr(user, field, value)
     db.commit()

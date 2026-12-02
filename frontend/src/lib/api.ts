@@ -117,6 +117,11 @@ export const api = {
   setUnit: (unit: Unit) => request<User>("/api/me", { method: "PATCH", body: { unit } }),
   setLogMode: (log_mode: LogMode) =>
     request<User>("/api/me", { method: "PATCH", body: { log_mode } }),
+  /** Beta testers only: replaces all experiment choices. */
+  setExperiments: (experiments: Record<string, string>) =>
+    request<User>("/api/me", { method: "PATCH", body: { experiments } }),
+  /** The signed-in user, fresh (e.g. to pick up beta access granted since signing in). */
+  me: () => request<User>("/api/me"),
   exercises: () => request<Exercise[]>("/api/exercises"),
   exercise: (id: number) => request<Exercise>(`/api/exercises/${id}`),
   createExercise: (body: ExerciseFields) =>

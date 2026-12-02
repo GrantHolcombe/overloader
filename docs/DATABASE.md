@@ -22,6 +22,8 @@ erDiagram
         varchar email UK "lower-cased; the identity"
         varchar unit "lb | kg, display unit"
         varchar log_mode "quick | sets, how new exercises open"
+        bool beta "sees Settings > Beta"
+        jsonb experiments "beta UI choices {id: variant}"
         timestamptz created_at
     }
     email_login_code {
@@ -121,3 +123,9 @@ erDiagram
   *routine* is a saved list of exercises in order (`routine_exercise.position`, the same exercise
   may repeat); starting one creates an empty workout with `routine_id`, and entries logged from it
   join that workout. Removing a custom exercise removes it from routines.
+- **Beta** (migration `0008`): `app_user.beta` shows Settings > Beta, where a tester picks UI
+  variants (`app_user.experiments`, e.g. `{"after-log": "confirm-card"}`). Only beta users may
+  change it (403 otherwise); ids and variants are short slugs, and the app's registry
+  (`frontend/src/lib/experiments.ts`) ignores anything it doesn't know. Opt people in or out with
+  `python -m app.beta add|remove|list <email>` (owner-run, like the catalog sync); removing
+  someone also clears their choices.

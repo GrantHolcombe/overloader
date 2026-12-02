@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import BetaSettings from "../components/BetaSettings.vue";
 import InstallHelpDialog from "../components/InstallHelpDialog.vue";
 import { installOption, promptInstall } from "../lib/install";
 import { useRouter } from "vue-router";
@@ -89,6 +90,8 @@ function leave() {
         </button>
         <p class="muted small">Opens full screen like an app, works offline, and you stay signed in.</p>
       </div>
+
+      <BetaSettings />
 
       <div class="card">
         <span class="muted">Signed in as</span>

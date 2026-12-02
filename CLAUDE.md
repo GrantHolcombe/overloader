@@ -19,6 +19,10 @@
   (`deploy-api.yml` via `aws cloudformation deploy` with only `ImageTag` changed;
   `deploy-web.yml` to S3). Ask Grant before pushing to `main`; docs-only pushes don't deploy.
   Rollback: run deploy-api with `image_tag`.
+- **Beta testers** (`app_user.beta`, migration 0008) can switch UI experiments in Settings > Beta
+  (`frontend/src/lib/experiments.ts`). Opt someone in with `python -m app.beta add <email>` in
+  `backend/` (against prod: the same way as the catalog sync; Grant runs it). New UI ideas that
+  need real-world comparison go in as experiments, not as permanent settings.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `overloader_app` (migration 0004), never the
