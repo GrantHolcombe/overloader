@@ -18,6 +18,11 @@ test("log a lift, see it in history, the heat map and the week", async ({ page, 
   // The first entry is the baseline; beating it is a personal record.
   await expect(page.getByRole("status")).toHaveText("Logged");
   await expect(page.getByRole("button", { name: /Edit 135 lb × 8 reps × 3 sets/ })).toBeVisible();
+  // By default the form clears after a log (so it's obvious it saved), with a one-tap refill.
+  await expect(page.getByLabel("Weight (lb)", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Log it" })).toBeDisabled();
+  await page.getByRole("button", { name: "Fill from last: 135 lb × 8 reps × 3 sets" }).click();
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("8");
   await page.getByLabel("Weight (lb)", { exact: true }).fill("145");
   await expect(page.getByText("New PR if you log this")).toBeVisible();
   await page.getByRole("button", { name: "Log it" }).click();

@@ -25,6 +25,9 @@ test("build a routine, start it, and log through it in order", async ({ page, si
 
   // Logged into the workout, and the banner points at the next one.
   await page.getByRole("link", { name: "Next: Bench Press ›" }).click();
+  // A fresh screen for the new exercise (it used to keep Back Squat's state).
+  await expect(page.getByRole("heading", { name: "Bench Press" })).toBeVisible();
+  await expect(page.getByText("No logs yet.")).toBeVisible();
   await page.getByLabel("Weight (lb)", { exact: true }).fill("135");
   await page.getByRole("button", { name: "Log it" }).click();
   await page.getByRole("link", { name: "Done · see workout ›" }).click();

@@ -6,9 +6,13 @@ import EditEntryDialog, { type EntryPatch } from "../components/EditEntryDialog.
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
 import SetsEditor from "../components/SetsEditor.vue";
 import Stepper from "../components/Stepper.vue";
+import WeightPills from "../components/WeightPills.vue";
+import { quickWeights } from "../lib/weights";
 import { useRoute, useRouter } from "vue-router";
+import { track } from "../lib/loading";
 import { api, ApiError, type Exercise, type ExerciseFields, type Workout } from "../lib/api";
 import { nextStep, routineSteps } from "../lib/workout";
+import { useExperiment } from "../lib/experiments";
 import { enqueue, isRetryable, newClientId, outbox, pendingEntries, remove } from "../lib/outbox";
 import {
   atDay,
@@ -91,6 +95,62 @@ function switchMode(next: "quick" | "sets") {
     ({ weight: weight.value, reps: reps.value, sets: sets.value } = summarizeSets(setRows.value));
   }
   mode.value = next;
+}
+
+// What the form does after a log (Settings > Beta, "After logging"): clear it (with or without
+// a "Fill from last" button), keep it with a big "Logged ✓", or fold it into a confirmation card.
+// Every variant also flashes the new row in History.
+const afterLog = useExperiment("after-log");
+const loggedFlash = ref(false); // keep-flash: the button turns green for a moment
+const confirmed = ref<LogEntry | null>(null); // confirm-card: the entry just logged
+const justLogged = ref<number | null>(null); // the History row to highlight
+const formEmpty = computed(() =>
+  mode.value === "sets"
+    ? setRows.value.every((s) => !Number.isFinite(s.weight) && !Number.isFinite(s.reps))
+    : !Number.isFinite(weight.value) && !Number.isFinite(reps.value),
+);
+
+function clearForm() {
+  weight.value = NaN;
+  reps.value = NaN;
+  sets.value = NaN;
+  setRows.value = [{ weight: NaN, reps: NaN }];
+}
+
+let flashTimer: number | undefined;
+function afterLogged(entry: LogEntry) {
+  justLogged.value = entry.id;
+  clearTimeout(flashTimer);
+  flashTimer = window.setTimeout(() => {
+    justLogged.value = null;
+    loggedFlash.value = false;
+  }, 2200);
+  if (afterLog.value === "clear" || afterLog.value === "clear-fill") clearForm();
+  else if (afterLog.value === "keep-flash") loggedFlash.value = true;
+  else confirmed.value = entry;
+}
+
+/** "Fill from last" and "Log another": the last entry's numbers back in the form. */
+function fillFromLast() {
+  confirmed.value = null;
+  prefill();
+}
+
+// Quick-pick weights (Settings > Beta, "Quick-pick weights"). In per-set mode they fill the set
+// whose weight field was focused last (the last set if none).
+const weightPills = useExperiment("weight-pills");
+const pillWeights = computed(() =>
+  exercise.value ? quickWeights(exercise.value, unit.value, logs.value, weightPills.value) : [],
+);
+const pillSet = ref<number | null>(null);
+const pillTarget = computed(() => Math.min(pillSet.value ?? setRows.value.length - 1, setRows.value.length - 1));
+function pickWeight(w: number) {
+  if (mode.value === "sets") {
+    const i = pillTarget.value;
+    setRows.value = setRows.value.map((s, n) => (n === i ? { ...s, weight: w } : s));
+  } else {
+    weight.value = w;
+  }
 }
 
 const formValid = computed(() =>
@@ -185,7 +245,8 @@ function prefill() {
 
 onMounted(async () => {
   try {
-    const [ex, history] = await Promise.all([api.exercise(props.id), api.logs(props.id)]);
+    // Only the exercise blocks (loader); history loads behind a form you can already use.
+    const [ex, history] = await Promise.all([track(api.exercise(props.id)), api.logs(props.id)]);
     exercise.value = ex;
     // Merge, don't replace: an entry logged while this was loading must stay, exactly once.
     logs.value = sortLogs(mergeById(logs.value, history));
@@ -233,6 +294,7 @@ async function save() {
       const queued = pending.value.find((p) => p.client_id === body.client_id);
       const set = queued && records.value.get(queued.id);
       showToast(set ? `New PR! ${recordText(set)} · saved on this phone` : "Saved on this phone · syncs when you have signal", set ? "pr" : "ok");
+      if (queued) afterLogged(queued);
       return;
     }
     logs.value = sortLogs(mergeById(logs.value, [entry]));
@@ -240,6 +302,7 @@ async function save() {
     const set = records.value.get(entry.id);
     if (set) showToast(`New PR! ${recordText(set)}`, "pr");
     else showToast(isToday.value ? "Logged" : `Logged for ${formatDay(logDay.value)}`);
+    afterLogged(entry);
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -394,7 +457,35 @@ const time = (iso: string) =>
       <span v-else class="muted">No logs yet. Your first entry sets the baseline.</span>
     </section>
 
-    <form class="stack log-form" @submit.prevent="save">
+    <section v-if="confirmed" class="card confirm" aria-label="Just logged" aria-live="polite">
+      <span class="confirm-check" aria-hidden="true">✓</span>
+      <div class="confirm-text">
+        <small class="muted">Logged</small>
+        <strong>{{ formatEntry(confirmed) }}</strong>
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-primary" @click="fillFromLast">Log another</button>
+        <button
+          v-if="!isPending(confirmed)"
+          type="button"
+          class="btn"
+          @click="(editing = confirmed), (confirmed = null)"
+        >
+          Change
+        </button>
+      </div>
+    </section>
+
+    <button
+      v-if="!confirmed && afterLog === 'clear-fill' && formEmpty && last"
+      type="button"
+      class="btn btn-block fill"
+      @click="fillFromLast"
+    >
+      Fill from last: {{ formatEntry(last) }}
+    </button>
+
+    <form v-show="!confirmed" class="stack log-form" @submit.prevent="save">
       <div class="segmented" role="group" aria-label="How to log">
         <button type="button" :aria-pressed="mode === 'quick'" @click="switchMode('quick')">
           Quick
@@ -411,14 +502,24 @@ const time = (iso: string) =>
           :max="5000"
           decimals
         />
+        <WeightPills :values="pillWeights" :current="weight" :unit="unit" @pick="pickWeight" />
         <div class="pair">
           <Stepper v-model="reps" label="Reps" :min="1" :max="1000" />
           <Stepper v-model="sets" label="Sets" :min="1" :max="100" />
         </div>
       </template>
-      <SetsEditor v-else v-model="setRows" :unit="unit" id-prefix="log" />
+      <template v-else>
+        <SetsEditor v-model="setRows" :unit="unit" id-prefix="log" @weight-focus="pillSet = $event" />
+        <WeightPills
+          :values="pillWeights"
+          :current="setRows[pillTarget]?.weight ?? NaN"
+          :unit="unit"
+          :label="`Quick-pick weight for set ${pillTarget + 1}`"
+          @pick="pickWeight"
+        />
+      </template>
       <div
-        v-if="comparison"
+        v-if="comparison && formValid"
         class="nudge"
         :class="upcomingRecords.length ? 'pr' : comparison.status"
         aria-live="polite"
@@ -432,8 +533,12 @@ const time = (iso: string) =>
           Today
         </button>
       </DateField>
-      <button class="btn btn-primary btn-block" :disabled="saving || !logDay || !formValid">
-        {{ saving ? "Saving…" : isToday ? "Log it" : `Log for ${formatDay(logDay)}` }}
+      <button
+        class="btn btn-primary btn-block"
+        :class="{ logged: loggedFlash }"
+        :disabled="saving || !logDay || !formValid"
+      >
+        {{ loggedFlash ? "Logged ✓" : saving ? "Saving…" : isToday ? "Log it" : `Log for ${formatDay(logDay)}` }}
       </button>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
@@ -452,7 +557,12 @@ const time = (iso: string) =>
       <section v-for="group in history" :key="group.day" class="day">
         <h3 class="muted">{{ group.label }}</h3>
         <ul class="list">
-          <li v-for="entry in group.entries" :key="entry.id" class="list-row">
+          <li
+            v-for="entry in group.entries"
+            :key="entry.id"
+            class="list-row"
+            :class="{ 'just-logged': justLogged === entry.id }"
+          >
             <button
               type="button"
               class="grow edit"
@@ -539,6 +649,70 @@ const time = (iso: string) =>
 <style scoped>
 .sub {
   margin: -8px 0 16px;
+}
+.fill {
+  margin-top: 12px;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.confirm {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  border-color: var(--success);
+}
+.confirm-check {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--success);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.confirm-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.confirm-text strong {
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.confirm-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+.btn-primary.logged,
+.btn-primary.logged:disabled {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+  opacity: 1;
+}
+.just-logged {
+  animation: just-logged 2.2s ease-out;
+}
+@keyframes just-logged {
+  from {
+    background: color-mix(in srgb, var(--success) 35%, var(--surface));
+  }
+  to {
+    background: var(--surface);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .just-logged {
+    animation: none;
+    outline: 2px solid var(--success);
+    outline-offset: -2px;
+  }
 }
 .in-workout {
   display: flex;
