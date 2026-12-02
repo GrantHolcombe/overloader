@@ -10,10 +10,12 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    StringConstraints,
     model_validator,
 )
 
 Unit = Literal["lb", "kg"]
+LogMode = Literal["quick", "sets"]
 
 
 class CodeRequest(BaseModel):
@@ -30,6 +32,9 @@ class UserOut(BaseModel):
     id: int
     email: str
     unit: Unit
+    log_mode: LogMode
+    beta: bool = False
+    experiments: dict[str, str] = {}
 
 
 class TokenOut(BaseModel):
@@ -38,7 +43,22 @@ class TokenOut(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    unit: Unit
+    """Settings; omitted fields stay as they are."""
+
+    unit: Unit | None = None
+    log_mode: LogMode | None = None
+    # Beta users only. Replaces all choices. Ids and variants are short slugs; the app's
+    # registry decides what they mean and ignores anything it doesn't know.
+    experiments: (
+        Annotated[
+            dict[
+                Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,40}$")],
+                Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]{1,40}$")],
+            ],
+            Field(max_length=20),
+        ]
+        | None
+    ) = None
 
 
 # The choices for custom exercises and the values catalog/exercises.csv may use, so the app's
@@ -124,6 +144,8 @@ class LogIn(BaseModel):
     # Optional, picked by the app. Sending the same one again returns the saved entry (200)
     # instead of logging a duplicate, so the offline queue can retry safely.
     client_id: UUID | None = None
+    # Optional: adds it to one of the user's workouts (e.g. while following a routine).
+    workout_id: int | None = None
 
     @model_validator(mode="after")
     def _quick_or_per_set(self):
@@ -178,6 +200,7 @@ class LogOut(BaseModel):
     # Empty for a quick entry (every set the same).
     set_details: list[SetOut]
     performed_at: datetime
+    workout_id: int | None = None
 
 
 class LogWithExercise(LogOut):
@@ -187,3 +210,50 @@ class LogWithExercise(LogOut):
 class RecentExercise(BaseModel):
     exercise: ExerciseOut
     last: LogOut
+
+
+# Workouts and routines ------------------------------------------------------------------------
+
+Name60 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+
+
+class WorkoutIn(BaseModel):
+    """Groups entries (usually one day's) into a workout. Empty is fine: starting a routine makes
+    an empty workout that fills up as you log."""
+
+    name: Name60
+    entry_ids: Annotated[list[int], Field(max_length=200)] = []
+    routine_id: int | None = None
+
+
+class WorkoutUpdate(BaseModel):
+    """Rename, and/or replace which entries belong to it."""
+
+    name: Name60 | None = None
+    entry_ids: Annotated[list[int], Field(max_length=200)] | None = None
+
+
+class WorkoutOut(BaseModel):
+    id: int
+    name: str
+    routine_id: int | None
+    # Oldest first, each with its exercise.
+    entries: list[LogWithExercise]
+    # The routine's exercises in order, when it was started from one (for "next up").
+    routine_exercises: list[ExerciseOut] = []
+
+
+class RoutineIn(BaseModel):
+    name: Name60
+    exercise_ids: Annotated[list[int], Field(min_length=1, max_length=50)]
+
+
+class RoutineUpdate(BaseModel):
+    name: Name60 | None = None
+    exercise_ids: Annotated[list[int], Field(min_length=1, max_length=50)] | None = None
+
+
+class RoutineOut(BaseModel):
+    id: int
+    name: str
+    exercises: list[ExerciseOut]

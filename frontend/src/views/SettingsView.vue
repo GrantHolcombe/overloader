@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import BetaSettings from "../components/BetaSettings.vue";
+import InstallHelpDialog from "../components/InstallHelpDialog.vue";
+import { installOption, promptInstall } from "../lib/install";
 import { useRouter } from "vue-router";
 import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
-import { session, setUser, signOut } from "../lib/session";
+import { session, setUser, signOut, type LogMode } from "../lib/session";
 
 const router = useRouter();
 const error = ref("");
@@ -15,6 +18,27 @@ async function chooseUnit(unit: Unit) {
   } catch (e) {
     error.value = (e as Error).message;
   }
+}
+
+const perSetDefault = () => session.user?.log_mode === "sets";
+
+async function toggleLogMode() {
+  error.value = "";
+  const next: LogMode = perSetDefault() ? "quick" : "sets";
+  try {
+    setUser(await api.setLogMode(next));
+  } catch (e) {
+    error.value = (e as Error).message;
+  }
+}
+
+// Install: the browser's own prompt where there is one, Safari's steps on iPhone, and nothing
+// once the app is installed (or in a browser that can't install it).
+const installAs = computed(() => installOption());
+const showingIosHelp = ref(false);
+async function installApp() {
+  if (installAs.value === "prompt") await promptInstall();
+  else showingIosHelp.value = true;
 }
 
 function leave() {
@@ -38,8 +62,36 @@ function leave() {
           <button :aria-pressed="session.user?.unit === 'kg'" @click="chooseUnit('kg')">Kilograms (kg)</button>
         </div>
         <p class="muted small">Past entries keep the unit they were logged in; charts convert them.</p>
+      </div>
+
+      <div>
+        <button
+          type="button"
+          class="switch-row"
+          role="switch"
+          :aria-checked="perSetDefault()"
+          @click="toggleLogMode"
+        >
+          <span>
+            <span class="switch-label">Log per set by default</span>
+            <small class="muted">
+              New exercises open in Per set instead of Quick. Exercises you've logged before open the
+              way you logged them last.
+            </small>
+          </span>
+          <span class="switch" aria-hidden="true"><span class="knob" /></span>
+        </button>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
       </div>
+
+      <div v-if="installAs">
+        <button type="button" class="btn btn-block" @click="installApp">
+          {{ installAs === "ios" ? "Add to Home Screen" : "Install the app" }}
+        </button>
+        <p class="muted small">Opens full screen like an app, works offline, and you stay signed in.</p>
+      </div>
+
+      <BetaSettings />
 
       <div class="card">
         <span class="muted">Signed in as</span>
@@ -47,11 +99,74 @@ function leave() {
       </div>
       <button class="btn btn-block" @click="leave">Sign out</button>
     </section>
+    <InstallHelpDialog :open="showingIosHelp" @close="showingIosHelp = false" />
   </main>
 </template>
 
 <style scoped>
 .small {
   font-size: 0.9rem;
+}
+/* Toggle switch: the whole row is the button, so the tap target is big. */
+.switch-row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+.switch-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.switch-label {
+  display: block;
+  font-weight: 600;
+}
+.switch-row small {
+  display: block;
+  font-size: 0.85rem;
+}
+.switch {
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: transform 0.15s, background 0.15s;
+}
+.switch-row[aria-checked="true"] .switch {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch-row[aria-checked="true"] .knob {
+  transform: translateX(20px);
+  background: var(--accent-text);
+}
+.switch-row:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .knob {
+    transition: none;
+  }
 }
 </style>

@@ -1,6 +1,6 @@
 import type { LogEntry, SetValues, Unit } from "./lifting";
 import type { QueuedLog, SendResult } from "./outbox";
-import { session, signOut, type User } from "./session";
+import { session, signOut, type LogMode, type User } from "./session";
 
 // Empty in dev (Vite proxies /api to FastAPI). Set VITE_API_BASE when the API lives elsewhere.
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -82,6 +82,25 @@ export type LogBody =
   | { weight: number; reps: number; sets: number }
   | { set_details: SetValues[] };
 
+export type EntryWithExercise = LogEntry & { exercise: Exercise };
+
+/** A named group of a session's entries; started from a routine, it lists what's next. */
+export interface Workout {
+  id: number;
+  name: string;
+  routine_id: number | null;
+  /** Oldest first. */
+  entries: EntryWithExercise[];
+  routine_exercises: Exercise[];
+}
+
+/** A saved workout: exercises in order. */
+export interface Routine {
+  id: number;
+  name: string;
+  exercises: Exercise[];
+}
+
 export interface RecentExercise {
   exercise: Exercise;
   last: LogEntry;
@@ -96,6 +115,13 @@ export const api = {
       body: { email, code },
     }),
   setUnit: (unit: Unit) => request<User>("/api/me", { method: "PATCH", body: { unit } }),
+  setLogMode: (log_mode: LogMode) =>
+    request<User>("/api/me", { method: "PATCH", body: { log_mode } }),
+  /** Beta testers only: replaces all experiment choices. */
+  setExperiments: (experiments: Record<string, string>) =>
+    request<User>("/api/me", { method: "PATCH", body: { experiments } }),
+  /** The signed-in user, fresh (e.g. to pick up beta access granted since signing in). */
+  me: () => request<User>("/api/me"),
   exercises: () => request<Exercise[]>("/api/exercises"),
   exercise: (id: number) => request<Exercise>(`/api/exercises/${id}`),
   createExercise: (body: ExerciseFields) =>
@@ -115,11 +141,31 @@ export const api = {
    * safe: sending it again returns the saved entry. Gives up after 8 s so the entry can be
    * queued on the phone instead (see outbox.ts).
    */
-  addLog: (exerciseId: number, body: LogBody & { performed_at?: string; client_id?: string }) =>
+  addLog: (
+    exerciseId: number,
+    body: LogBody & { performed_at?: string; client_id?: string; workout_id?: number },
+  ) =>
     request<LogEntry>(`/api/exercises/${exerciseId}/logs`, { method: "POST", body, timeoutMs: 8000 }),
   updateLog: (id: number, body: Partial<LogBody> & { unit?: Unit; performed_at?: string }) =>
     request<LogEntry>(`/api/logs/${id}`, { method: "PATCH", body }),
   deleteLog: (id: number) => request<void>(`/api/logs/${id}`, { method: "DELETE" }),
+
+  workout: (id: number) => request<Workout>(`/api/workouts/${id}`),
+  /** Groups entries into a new workout, or starts an empty one from a routine. */
+  createWorkout: (body: { name: string; entry_ids?: number[]; routine_id?: number }) =>
+    request<Workout>("/api/workouts", { method: "POST", body }),
+  updateWorkout: (id: number, body: { name?: string; entry_ids?: number[] }) =>
+    request<Workout>(`/api/workouts/${id}`, { method: "PATCH", body }),
+  /** Ungroups; the entries stay. */
+  deleteWorkout: (id: number) => request<void>(`/api/workouts/${id}`, { method: "DELETE" }),
+
+  routines: () => request<Routine[]>("/api/routines"),
+  routine: (id: number) => request<Routine>(`/api/routines/${id}`),
+  createRoutine: (body: { name: string; exercise_ids: number[] }) =>
+    request<Routine>("/api/routines", { method: "POST", body }),
+  updateRoutine: (id: number, body: { name?: string; exercise_ids?: number[] }) =>
+    request<Routine>(`/api/routines/${id}`, { method: "PATCH", body }),
+  deleteRoutine: (id: number) => request<void>(`/api/routines/${id}`, { method: "DELETE" }),
 };
 
 /** Sends one queued entry for the outbox, reporting failures instead of throwing. */

@@ -3,13 +3,32 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#14161a" />
+    <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- iOS would otherwise turn numbers (weights, reps) into tappable phone links. -->
+    <meta name="format-detection" content="telephone=no" />
     <meta name="description" content="Log your lifts and watch progressive overload add up." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Overloader" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Overloader</title>
+    <link rel="canonical" href="%SITE_URL%/" />
+    <!-- Link previews (iMessage, Slack, Discord, social). Crawlers don't run JavaScript, so these
+         live here. The image is made by `npm run og-image` from branding/og-image.svg. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Overloader" />
+    <meta property="og:title" content="Overloader: log your lifts, beat last time" />
+    <meta property="og:description" content="Log your lifts and watch progressive overload add up." />
+    <meta property="og:url" content="%SITE_URL%/" />
+    <meta property="og:image" content="%SITE_URL%/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Overloader logo: a barbell between two arrows pointing up." />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="app"></div>

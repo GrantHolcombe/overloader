@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loader preview</title>
+<!-- Preview of src/components/AppLoader.vue (keep the two in step). Served by the dev server at
+     /branding/loader-preview.html; not part of the app build. -->
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: #14161a;
+    color: #f2f3f5;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { width: min(760px, 100% - 32px); margin: 0 auto; padding: 24px 0 40px; }
+  h1 { font-size: 1.1rem; font-weight: 600; text-align: center; margin: 0 0 16px; }
+  h2 { font-size: 0.95rem; color: #9aa1ad; font-weight: 600; margin: 28px 0 10px; }
+  .stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  figure {
+    margin: 0;
+    position: relative;
+    height: 300px;
+    border-radius: 14px;
+    overflow: hidden;
+    background:
+      repeating-linear-gradient(#1e2127 0 52px, #14161a 52px 64px) 16px 16px / calc(100% - 32px) 100% no-repeat,
+      #14161a;
+  }
+  figcaption {
+    position: absolute; bottom: 10px; left: 0; right: 0;
+    text-align: center; font-size: 0.85rem; color: #9aa1ad; z-index: 2;
+  }
+  .loader {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    background: rgb(10 11 14 / 0.72); backdrop-filter: blur(2px);
+  }
+  svg { border-radius: 22px; box-shadow: 0 10px 40px rgb(0 0 0 / 0.45); overflow: hidden; }
+  .arrow path { fill: none; stroke: #fff; stroke-width: 28; stroke-linecap: round; stroke-linejoin: round; }
+  .arrow.bottom path { stroke-opacity: 0.35; }
+
+  /* --- copied from AppLoader.vue --- */
+  .live .weight, .live .arrow { animation: 1.8s cubic-bezier(0.5, 0, 0.3, 1.3) infinite; }
+  .live .weight { animation-name: weight; }
+  .live .arrow.top { animation-name: arrow-top; }
+  .live .arrow.bottom { animation-name: arrow-bottom; }
+  .live .figure { animation: reset 1.8s linear infinite; }
+  @keyframes reset { 0%, 90% { opacity: 1; } 95% { opacity: 0; } 100% { opacity: 1; } }
+  @keyframes weight {
+    0%, 27% { transform: translateY(112px); }
+    33%, 60% { transform: translateY(0); }
+    67%, 94% { transform: translateY(-112px); }
+    95%, 100% { transform: translateY(112px); }
+  }
+  @keyframes arrow-top {
+    0%, 60% { transform: translateY(0); }
+    67%, 94% { transform: translateY(112px); }
+    95%, 100% { transform: translateY(0); }
+  }
+  @keyframes arrow-bottom {
+    0%, 27% { transform: translateY(-112px); }
+    33%, 94% { transform: translateY(0); }
+    95%, 100% { transform: translateY(-112px); }
+  }
+  .reduced svg { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.6; } }
+  /* --- end copy --- */
+
+  /* still frames of each phase */
+  .p1 .weight { transform: translateY(112px); }
+  .p1 .arrow.bottom { transform: translateY(-112px); }
+  .p3 .weight { transform: translateY(-112px); }
+  .p3 .arrow.top { transform: translateY(112px); }
+  .frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center; }
+  .frames figure { height: auto; background: none; padding: 8px 0 28px; }
+  .frames figcaption { bottom: 4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Overloader loader preview</h1>
+  <div class="stage">
+    <figure class="live"><div class="loader" id="live"></div><figcaption>Animated</figcaption></figure>
+    <figure class="reduced"><div class="loader" id="reduced"></div><figcaption>Reduced motion (phone setting)</figcaption></figure>
+  </div>
+  <h2>The three phases (top to bottom)</h2>
+  <div class="frames">
+    <figure class="p1"><div id="p1"></div><figcaption>1 · arrow, arrow, barbell</figcaption></figure>
+    <figure class="p2"><div id="p2"></div><figcaption>2 · arrow, barbell, arrow</figcaption></figure>
+    <figure class="p3"><div id="p3"></div><figcaption>3 · barbell, arrow, arrow</figcaption></figure>
+  </div>
+</main>
+<template id="logo">
+  <svg viewBox="0 0 512 512" width="96" height="96" aria-hidden="true">
+    <rect width="512" height="512" rx="112" fill="#1e2127" />
+    <g class="figure">
+      <g class="arrow top"><path d="M176 176 L256 112 L336 176" /></g>
+      <g class="arrow bottom"><path d="M176 400 L256 336 L336 400" /></g>
+      <g class="weight" fill="#ff7a1a">
+        <rect x="96" y="196" width="40" height="120" rx="10" />
+        <rect x="376" y="196" width="40" height="120" rx="10" />
+        <rect x="56" y="216" width="32" height="80" rx="8" />
+        <rect x="424" y="216" width="32" height="80" rx="8" />
+        <rect x="136" y="242" width="240" height="28" rx="6" />
+      </g>
+    </g>
+  </svg>
+</template>
+<script>
+  const logo = document.getElementById("logo");
+  for (const id of ["live", "reduced", "p1", "p2", "p3"]) {
+    document.getElementById(id).append(logo.content.cloneNode(true));
+  }
+</script>
+</body>
+</html>

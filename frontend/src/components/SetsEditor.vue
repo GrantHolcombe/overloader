@@ -2,10 +2,13 @@
 // Per-set entry: one row per set with its own weight and reps. "Add set" copies the last set,
 // since the next one is usually the same or one plate different.
 import { computed } from "vue";
+import { nextFieldOnEnter } from "../lib/keyboard";
 import type { SetValues, Unit } from "../lib/lifting";
 
 const props = defineProps<{ unit: Unit; idPrefix: string }>();
 const sets = defineModel<SetValues[]>({ required: true });
+/** The set whose weight field was focused last, so quick-pick weights can fill it. */
+const emit = defineEmits<{ weightFocus: [index: number] }>();
 
 const MAX_SETS = 100;
 
@@ -44,10 +47,12 @@ const label = computed(() => `Weight (${props.unit})`);
           step="any"
           min="0"
           max="5000"
-          :value="set.weight"
+          :value="Number.isFinite(set.weight) ? set.weight : ''"
           :aria-label="`Set ${i + 1} ${label}`"
           @input="update(i, 'weight', ($event.target as HTMLInputElement).value)"
-          @focus="select"
+          @focus="(select($event), emit('weightFocus', i))"
+          enterkeyhint="next"
+          @keydown="nextFieldOnEnter"
         />
         <input
           :id="`${idPrefix}-r-${i}`"
@@ -57,10 +62,12 @@ const label = computed(() => `Weight (${props.unit})`);
           step="1"
           min="1"
           max="1000"
-          :value="set.reps"
+          :value="Number.isFinite(set.reps) ? set.reps : ''"
           :aria-label="`Set ${i + 1} reps`"
           @input="update(i, 'reps', ($event.target as HTMLInputElement).value)"
           @focus="select"
+          enterkeyhint="next"
+          @keydown="nextFieldOnEnter"
         />
         <button
           type="button"

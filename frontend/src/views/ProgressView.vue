@@ -10,6 +10,7 @@ import {
 } from "chart.js";
 import { computed, onMounted, ref } from "vue";
 import { Line } from "vue-chartjs";
+import { track } from "../lib/loading";
 import { api, type Exercise } from "../lib/api";
 import { dailySeries, formatWeight, METRICS, type LogEntry, type Metric } from "../lib/lifting";
 import { session } from "../lib/session";
@@ -25,7 +26,7 @@ const unit = computed(() => session.user?.unit ?? "lb");
 
 onMounted(async () => {
   try {
-    [exercise.value, logs.value] = await Promise.all([api.exercise(props.id), api.logs(props.id)]);
+    [exercise.value, logs.value] = await track(Promise.all([api.exercise(props.id), api.logs(props.id)]));
   } catch (e) {
     error.value = (e as Error).message;
   }

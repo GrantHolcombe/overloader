@@ -10,11 +10,20 @@ erDiagram
     app_user ||--o{ exercise : "creates (custom)"
     log_entry ||--o{ log_set : "per-set detail"
     exercise ||--o{ log_entry : "logged as"
+    app_user ||--o{ workout : groups
+    workout |o--o{ log_entry : "grouped in"
+    app_user ||--o{ routine : saves
+    routine ||--o{ routine_exercise : "in order"
+    exercise ||--o{ routine_exercise : "listed in"
+    routine |o--o{ workout : "started"
 
     app_user {
         int id PK
         varchar email UK "lower-cased; the identity"
         varchar unit "lb | kg, display unit"
+        varchar log_mode "quick | sets, how new exercises open"
+        bool beta "sees Settings > Beta"
+        jsonb experiments "beta UI choices {id: variant}"
         timestamptz created_at
     }
     email_login_code {
@@ -45,6 +54,26 @@ erDiagram
         int sets "1-100"
         timestamptz performed_at
         uuid client_id "app-picked; unique per user when set"
+        int workout_id FK "optional group; SET NULL"
+    }
+    workout {
+        int id PK
+        int user_id FK "cascade delete"
+        varchar name "1-60"
+        int routine_id FK "started from; SET NULL"
+        timestamptz created_at
+    }
+    routine {
+        int id PK
+        int user_id FK "cascade delete"
+        varchar name "1-60"
+        timestamptz created_at
+    }
+    routine_exercise {
+        int id PK
+        int routine_id FK "cascade delete"
+        int position "1-50, unique per routine"
+        int exercise_id FK "cascade delete"
     }
     log_set {
         int id PK
@@ -57,7 +86,8 @@ erDiagram
 
 ## Notes
 
-- **app_user**: created on first successful sign-in. No name or password is stored.
+- **app_user**: created on first successful sign-in. No name or password is stored. `log_mode`
+  (migration `0006`) is the Settings choice for how an exercise with no history opens.
 - **email_login_code**: not linked to `app_user`, because a code can be requested before the
   account exists. Rows older than a day are deleted whenever a new code is requested. The same
   table backs the rate limits (3 per address per 15 minutes, 10 per day, 10 per IP per hour).
@@ -88,3 +118,14 @@ erDiagram
   reps / sets become a summary the API maintains: the heaviest set's weight and reps (the first
   one if several tie) and the number of sets. Charts and records use the sets themselves (top
   weight, best est. 1RM of any set, volume summed over sets).
+- **workout / routine** (migration `0007`): a *workout* is an optional, named group of a session's
+  entries (`log_entry.workout_id`, `ON DELETE SET NULL`, so deleting a workout only ungroups). A
+  *routine* is a saved list of exercises in order (`routine_exercise.position`, the same exercise
+  may repeat); starting one creates an empty workout with `routine_id`, and entries logged from it
+  join that workout. Removing a custom exercise removes it from routines.
+- **Beta** (migration `0008`): `app_user.beta` shows Settings > Beta, where a tester picks UI
+  variants (`app_user.experiments`, e.g. `{"after-log": "confirm-card"}`). Only beta users may
+  change it (403 otherwise); ids and variants are short slugs, and the app's registry
+  (`frontend/src/lib/experiments.ts`) ignores anything it doesn't know. Opt people in or out with
+  `python -m app.beta add|remove|list <email>` (owner-run, like the catalog sync); removing
+  someone also clears their choices.

@@ -17,6 +17,7 @@ import {
   dailySeries,
   estimatedOneRepMax,
   matches,
+  mergeById,
   relativeDay,
   type LogEntry,
 } from "./lifting";
@@ -76,6 +77,15 @@ describe("lifting math", () => {
 
 describe("search", () => {
   const bench = { name: "Incline Dumbbell Press", equipment: "Dumbbell", muscle_group: "Chest" };
+  it("finds machines by the words people use for them", () => {
+    const abductor = { name: "Hip Abductor", equipment: "Machine", muscle_group: "Legs" };
+    const adductor = { name: "Hip Adductor", equipment: "Machine", muscle_group: "Legs" };
+    expect(matches("outer thigh", abductor)).toBe(true);
+    expect(matches("outer thigh", adductor)).toBe(false);
+    expect(matches("inner thigh", adductor)).toBe(true);
+    expect(matches("inward", adductor)).toBe(true);
+  });
+
   it("matches every word in any order, across fields", () => {
     expect(matches("press incline", bench)).toBe(true);
     expect(matches("db chest", bench)).toBe(false);
@@ -221,5 +231,16 @@ describe("per-set entries", () => {
     const first = entry({ id: 1, performed_at: "2026-11-01T18:00:00", weight: 150, reps: 5, sets: 3 });
     const second = { ...pyramid, id: 2, performed_at: "2026-11-05T18:00:00" };
     expect(personalRecords([first, second]).get(2)).toEqual(["weight", "e1rm", "volume"]);
+  });
+});
+
+describe("mergeById", () => {
+  it("keeps each id once, whichever list it came in, newest version winning", () => {
+    const a = { id: 1, v: "old" };
+    const b = { id: 2, v: "b" };
+    const a2 = { id: 1, v: "new" };
+    expect(mergeById([a, b], [a2])).toEqual([a2, b]);
+    expect(mergeById([], [a, b])).toEqual([a, b]);
+    expect(mergeById([a], [])).toEqual([a]);
   });
 });

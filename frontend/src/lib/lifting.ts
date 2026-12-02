@@ -18,6 +18,8 @@ export interface LogEntry {
   /** Empty for a quick entry (every set the same weight and reps). */
   set_details: SetValues[];
   performed_at: string;
+  /** The workout it's grouped into, if any. */
+  workout_id?: number | null;
 }
 
 export type Metric = "top" | "e1rm" | "volume";
@@ -199,11 +201,26 @@ export function relativeDay(iso: string, now = new Date()): string {
 }
 
 /** Every search word must appear in the exercise's name, equipment or muscle group. */
+// Other words gyms and people use for the same thing, so a search for "outer thigh" finds the
+// Hip Abductor. Matched against the exercise name; add more as they come up.
+const ALIASES: [RegExp, string][] = [
+  [/abductor/i, "outer thigh outward abduction"],
+  [/adductor/i, "inner thigh inward adduction"],
+  [/fly|pec deck/i, "pec deck chest fly"],
+  [/leg curl/i, "hamstring curl"],
+  [/leg extension/i, "quad extension"],
+  [/calf raise/i, "calves"],
+  [/pulldown/i, "pull down lat"],
+];
+
 export function matches(
   query: string,
   ex: { name: string; equipment: string; muscle_group: string },
 ): boolean {
-  const hay = `${ex.name} ${ex.equipment} ${ex.muscle_group}`.toLowerCase().replace(/-/g, " ");
+  const aliases = ALIASES.filter(([re]) => re.test(ex.name)).map(([, words]) => words);
+  const hay = `${ex.name} ${ex.equipment} ${ex.muscle_group} ${aliases.join(" ")}`
+    .toLowerCase()
+    .replace(/-/g, " ");
   return query
     .toLowerCase()
     .replace(/-/g, " ")
@@ -325,4 +342,15 @@ export function describeDiff(c: Comparison, unit: Unit): string {
   const reps =
     c.basis === "sets" ? count(c.repsDiff, "total rep", "total reps") : count(c.repsDiff, "rep", "reps");
   return [weight, reps, count(c.setsDiff, "set", "sets")].join(" · ");
+}
+
+/**
+ * Entries from `current` and `incoming` with each id once; for an id in both, `incoming` wins.
+ * Used when a history response and a newly logged entry can arrive in either order (a slow first
+ * load, then a quick "Log it"), so the new entry never shows twice or goes missing.
+ */
+export function mergeById<T extends { id: number }>(current: T[], incoming: T[]): T[] {
+  const byId = new Map(current.map((e) => [e.id, e]));
+  for (const e of incoming) byId.set(e.id, e);
+  return [...byId.values()];
 }

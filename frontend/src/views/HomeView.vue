@@ -3,7 +3,10 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import DateField from "../components/DateField.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
-import { api, type Exercise, type ExerciseFields, type RecentExercise } from "../lib/api";
+import GroupWorkoutDialog from "../components/GroupWorkoutDialog.vue";
+import { track } from "../lib/loading";
+import { api, type Exercise, type ExerciseFields, type RecentExercise, type Workout } from "../lib/api";
+import { byExercise, splitDay } from "../lib/workout";
 import {
   dayRange,
   formatDay,
@@ -30,7 +33,7 @@ const loading = ref(true);
 
 onMounted(async () => {
   try {
-    [exercises.value, recent.value] = await Promise.all([api.exercises(), api.recent()]);
+    [exercises.value, recent.value] = await track(Promise.all([api.exercises(), api.recent()]));
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -58,6 +61,8 @@ const viewDay = computed(() => {
   return typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && day <= today() ? day : null;
 });
 const dayEntries = ref<(LogEntry & { exercise: Exercise })[]>([]);
+// The day's workouts (names come from the workouts themselves).
+const dayWorkouts = ref<Workout[]>([]);
 const dayLoading = ref(false);
 const dayError = ref("");
 
@@ -73,8 +78,17 @@ watch(
     dayError.value = "";
     try {
       const [start, end] = dayRange(day);
-      const entries = await api.logsBetween(start, end);
-      if (viewDay.value === day) dayEntries.value = entries; // ignore a slower, older answer
+      const [entries, workouts] = await track(
+        api.logsBetween(start, end).then(async (rows) => {
+          const ids = splitDay(rows).workouts.map((w) => w.id);
+          return [rows, await Promise.all(ids.map((id) => api.workout(id)))] as const;
+        }),
+      );
+      if (viewDay.value === day) {
+        // ignore a slower, older answer
+        dayEntries.value = entries;
+        dayWorkouts.value = workouts;
+      }
     } catch (e) {
       dayError.value = (e as Error).message;
     } finally {
@@ -84,16 +98,46 @@ watch(
   { immediate: true },
 );
 
-// One row per exercise, in the order it was first done that day.
+// The day in boxes: one per workout (rows only share a box when they're in the same workout),
+// then one for entries not in a workout. Every row opens its exercise; a box's heading opens that
+// workout's summary, so a row does the same thing grouped or not.
+const looseEntries = computed(() => splitDay(dayEntries.value).loose);
+const workoutBoxes = computed(() => {
+  const names = new Map(dayWorkouts.value.map((w) => [w.id, w.name]));
+  return splitDay(dayEntries.value).workouts.map(({ id, entries }) => ({
+    id,
+    name: names.get(id) ?? "Workout",
+    rows: byExercise(entries),
+  }));
+});
+
 const dayGroups = computed(() => {
   const groups = new Map<number, { exercise: Exercise; entries: LogEntry[] }>();
-  for (const entry of dayEntries.value) {
+  for (const entry of looseEntries.value) {
     const group = groups.get(entry.exercise.id) ?? { exercise: entry.exercise, entries: [] };
     group.entries.push(entry);
     groups.set(entry.exercise.id, group);
   }
   return [...groups.values()];
 });
+
+// Group some of the day's ungrouped exercises into a workout.
+const grouping = ref(false);
+const groupBusy = ref(false);
+const groupError = ref("");
+async function groupWorkout(name: string, entryIds: number[]) {
+  groupBusy.value = true;
+  groupError.value = "";
+  try {
+    const workout = await api.createWorkout({ name, entry_ids: entryIds });
+    grouping.value = false;
+    router.push(`/workout/${workout.id}`);
+  } catch (e) {
+    groupError.value = (e as Error).message;
+  } finally {
+    groupBusy.value = false;
+  }
+}
 
 const creating = ref(false);
 const saving = ref(false);
@@ -130,6 +174,12 @@ function toggleEquipment(type: string) {
     <header class="topbar">
       <img src="/favicon.svg" alt="" width="36" height="36" class="logo" />
       <h1>Overloader</h1>
+      <RouterLink to="/routines" class="btn btn-ghost icon-btn" aria-label="Routines">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M9 6h11M9 12h11M9 18h11" />
+          <path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="3" />
+        </svg>
+      </RouterLink>
       <RouterLink to="/settings" class="btn btn-ghost icon-btn" aria-label="Settings">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
@@ -173,9 +223,9 @@ function toggleEquipment(type: string) {
           <RouterLink to="/summary" class="btn btn-ghost link">This week</RouterLink>
           <button type="button" class="btn btn-ghost link" @click="openDay(today())">View a day</button>
         </span>
-        <button v-else type="button" class="btn btn-ghost link" @click="openDay(null)">
-          Back to recent
-        </button>
+        <span v-else class="links">
+          <button type="button" class="btn btn-ghost link" @click="openDay(null)">Back to recent</button>
+        </span>
       </div>
 
       <template v-if="viewDay">
@@ -205,8 +255,27 @@ function toggleEquipment(type: string) {
           </button>
         </DateField>
         <p v-if="dayError" class="error" role="alert">{{ dayError }}</p>
-        <p v-else-if="dayLoading && !dayGroups.length" class="muted">Loading…</p>
-        <ul v-else-if="dayGroups.length" class="list day-list">
+        <p v-else-if="dayLoading && !dayEntries.length" class="muted">Loading…</p>
+        <section v-for="w in workoutBoxes" :key="w.id" class="day-box" :aria-label="`Workout: ${w.name}`">
+          <h3 class="box-title">
+            <RouterLink :to="`/workout/${w.id}`" class="box-link">
+              <span class="tag">Workout</span>{{ w.name }}<span class="chev" aria-hidden="true">›</span>
+            </RouterLink>
+          </h3>
+          <ul class="list">
+            <li v-for="row in w.rows" :key="row.exercise.id">
+              <RouterLink :to="`/exercise/${row.exercise.id}`" class="list-row">
+                <span class="grow">
+                  {{ row.exercise.name }}
+                  <small>{{ row.entries.map(formatShort).join(", ") }}</small>
+                </span>
+                <span aria-hidden="true" class="muted">›</span>
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
+        <h3 v-if="workoutBoxes.length && dayGroups.length" class="box-title">Not in a workout</h3>
+        <ul v-if="dayGroups.length" class="list day-list" aria-label="Not in a workout">
           <li v-for="g in dayGroups" :key="g.exercise.id">
             <RouterLink :to="`/exercise/${g.exercise.id}`" class="list-row">
               <span class="grow">
@@ -217,7 +286,17 @@ function toggleEquipment(type: string) {
             </RouterLink>
           </li>
         </ul>
-        <p v-else class="muted">Nothing logged on {{ formatDay(viewDay) }}.</p>
+        <button
+          v-if="dayGroups.length"
+          type="button"
+          class="btn btn-ghost add"
+          @click="(groupError = ''), (grouping = true)"
+        >
+          + Group into a workout
+        </button>
+        <p v-if="!dayLoading && !dayError && !dayEntries.length" class="muted">
+          Nothing logged on {{ formatDay(viewDay) }}.
+        </p>
       </template>
 
       <ul v-else class="list">
@@ -254,6 +333,14 @@ function toggleEquipment(type: string) {
       </div>
     </template>
 
+    <GroupWorkoutDialog
+      :open="grouping"
+      :entries="looseEntries"
+      :busy="groupBusy"
+      :error="groupError"
+      @save="groupWorkout"
+      @cancel="grouping = false"
+    />
     <ExerciseFormDialog
       :open="creating"
       :initial-name="query"
@@ -284,6 +371,25 @@ function toggleEquipment(type: string) {
 .links {
   display: flex;
   gap: 8px;
+}
+.day-box {
+  margin-top: 12px;
+}
+.box-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.chev {
+  margin-left: 6px;
+}
+.box-title {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 12px 0 6px;
+  font-weight: 600;
 }
 .day-list {
   margin-top: 12px;

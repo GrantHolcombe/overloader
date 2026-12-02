@@ -26,6 +26,22 @@ Carried over from [Setups.Bike](https://github.com/GrantHolcombe/setups.bike):
 
 ---
 
+## 2026-12-01: Tests grow with the app
+
+**Situation:** The app had API tests against a real database and unit tests for its logic, but
+nothing tested the screens: every UI change was checked by the agent clicking through it, or by
+me at the gym.
+
+**Decision:**
+- **Add Playwright end-to-end tests and Vue component tests now**, while the app is small.
+- **Every feature brings its tests in the same change**, at the right layer (API, logic,
+  component, browser flow), instead of chasing coverage after the fact.
+
+**Why:** It's better to start the suite early and grow it alongside new features than to try to
+get coverage after the fact, when it means reverse-engineering behavior nobody remembers deciding.
+
+---
+
 ## 2026-11-27: Finishing Phase 1 in the order I'll feel it at the gym
 
 **Situation:** With the app live on my phone, the agent proposed an order for the rest of

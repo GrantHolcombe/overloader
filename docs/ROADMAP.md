@@ -37,11 +37,24 @@ billing in Phase 2:
    `/summary`, with days trained, sets, volume and exercises, plus sets and volume per muscle
    group, each against the week before. Weeks run Monday to Sunday; ‹ › steps back through past
    weeks. The math is in `lib/summary.ts` for the heat map to reuse.
-4. Muscle-group heat map on a body outline, shaded by how recently each group was trained (Pro;
-   reuses the per-muscle totals from 3)
-5. Routines: saved workouts you log in order (Pro)
-6. Plate calculator and warm-up set suggestions (Pro)
-7. On hold until there are other users: merge two catalog exercises (move everyone's logs,
+4. [x] Muscle-group heat map (Pro, 2026-12-01): "Acute load" (in the week and workout summaries, measured as of the
+   week's end or the workout's day), a
+   front/back body outline (original SVG, `components/BodyMap.vue`) with each group shaded by
+   days since it was trained, fading to nothing over 5 days. Full-body exercises tint every
+   group at half strength; "Other" is ignored. A list beside it says the same in words.
+5. [x] Routines and workouts (2026-12-01):
+   - **Workouts:** in the day view, "Group into a workout" names a set of the day's exercises;
+     `/workout/:id` shows its summary (exercises, sets, reps, volume, muscle groups, duration).
+     Grouping is free; the per-workout summary is Pro (Grant, 2026-11-30), ungated until billing.
+   - **Routines (Pro):** saved exercise lists in order (`/routines`). Start one to get a workout
+     with "Next: …" through each exercise; logs made from it join the workout.
+6. [x] From Grant's gym notes (2026-12-01):
+   - **Beta section** in Settings for testers (`app_user.beta`), to compare UI variants at the gym.
+   - **After logging**, the form clears with "Fill from last" (default); other variants in Beta.
+   - **Quick-pick weights**: one-tap chips, scaled to the exercise and your history.
+   - **Full-screen loader** with the logo animated, for slow page loads only.
+7. Plate calculator and warm-up set suggestions (Pro)
+8. On hold until there are other users: merge two catalog exercises (move everyone's logs,
    retire the duplicate); "suggest for everyone" (promote a popular custom exercise)
 
 ## Phase 2: Ship it

@@ -181,11 +181,16 @@ def add_log(exercise_id: int, body: LogIn, user: CurrentUser, db: DB, response: 
         response.status_code = status.HTTP_200_OK
         return LogOut.model_validate(saved)
     _exercise_or_404(db, user, exercise_id)
+    if body.workout_id is not None:
+        from app.routers.workouts import own_workout_or_404
+
+        own_workout_or_404(db, user, body.workout_id)
     entry = LogEntry(
         user_id=user.id,
         exercise_id=exercise_id,
         unit=body.unit or user.unit,
         client_id=body.client_id,
+        workout_id=body.workout_id,
     )
     if body.set_details is not None:
         _set_details(db, entry, body.set_details)

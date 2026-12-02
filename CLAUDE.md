@@ -19,6 +19,10 @@
   (`deploy-api.yml` via `aws cloudformation deploy` with only `ImageTag` changed;
   `deploy-web.yml` to S3). Ask Grant before pushing to `main`; docs-only pushes don't deploy.
   Rollback: run deploy-api with `image_tag`.
+- **Beta testers** (`app_user.beta`, migration 0008) can switch UI experiments in Settings > Beta
+  (`frontend/src/lib/experiments.ts`). Opt someone in with `python -m app.beta add <email>` in
+  `backend/` (against prod: the same way as the catalog sync; Grant runs it). New UI ideas that
+  need real-world comparison go in as experiments, not as permanent settings.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `overloader_app` (migration 0004), never the
@@ -27,9 +31,15 @@
   pasted into the dashboard) at overloader.hiregrant.today until the final domain: `/api/*` goes to
   the Lambda Function URL with the origin secret and `X-Client-IP`, everything else to the S3
   bucket from `infra/web.yaml`.
+- **Tests ship with the feature, not after it** (Grant, 2026-12-01). Every change adds or updates:
+  - API behavior: pytest in `backend/tests/` (real Postgres).
+  - Logic: `frontend/src/lib/*.test.ts` (vitest, Node).
+  - A component's behavior: `frontend/src/components/*.test.ts` (Vue Test Utils + happy-dom).
+  - A user-facing flow: Playwright in `frontend/e2e/` (see its README), using roles and labels.
 - Before pushing: `ruff check . && ruff format --check . && pytest` in `backend/` (pytest needs
-  `TEST_DATABASE_URL`, a database it may wipe) and `npm test && npm run build` in `frontend/`.
-  CI (`.github/workflows/checks.yml`) runs the same.
+  `TEST_DATABASE_URL`, a database it may wipe), and `npm test && npm run build && npm run e2e` in
+  `frontend/` (e2e uses the same test database; don't run both at once). CI
+  (`.github/workflows/checks.yml`) runs all of it: jobs api, image, web and e2e.
 - The API runs on AWS Lambda as a container image (Lambda Web Adapter + uvicorn, ARM64,
   us-west-2 next to Neon) behind a Function URL, with Cloudflare in front. Keep the app
   host-agnostic (no Lambda-specific code), so the same image can move to Fargate or Fly.io.

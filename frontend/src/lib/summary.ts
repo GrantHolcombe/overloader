@@ -95,22 +95,35 @@ export function summarizeWeek(entries: SummaryEntry[], start: string, unit: Unit
   const thisWeek = inRange(start, end);
   const lastWeek = inRange(prevStart, start);
 
-  const now = byGroup(thisWeek);
-  const before = byGroup(lastWeek);
-  const names = new Set<string>([...MAIN_GROUPS, ...now.keys(), ...before.keys()]);
+  return {
+    start,
+    total: totals(thisWeek, unit),
+    previous: totals(lastWeek, unit),
+    groups: groupRows(thisWeek, lastWeek, unit),
+  };
+}
+
+/**
+ * Totals per muscle group for some entries, each with the same group's totals from `before`
+ * (empty when there's nothing to compare with, e.g. one workout). Every main group is listed,
+ * trained or not; most sets first, untrained main groups last in body order. Used by the week
+ * summary and the workout summary, so they read the same.
+ */
+export function groupRows(entries: SummaryEntry[], before: SummaryEntry[], unit: Unit): GroupRow[] {
+  const now = byGroup(entries);
+  const then = byGroup(before);
+  const names = new Set<string>([...MAIN_GROUPS, ...now.keys(), ...then.keys()]);
   const order = (g: string) => {
     const i = (MAIN_GROUPS as readonly string[]).indexOf(g);
     return i === -1 ? MAIN_GROUPS.length : i;
   };
-  const groups = [...names]
+  return [...names]
     .map((group) => ({
       group,
       ...totals(now.get(group) ?? [], unit),
-      previous: totals(before.get(group) ?? [], unit),
+      previous: totals(then.get(group) ?? [], unit),
     }))
     .sort((a, b) => b.sets - a.sets || order(a.group) - order(b.group) || a.group.localeCompare(b.group));
-
-  return { start, total: totals(thisWeek, unit), previous: totals(lastWeek, unit), groups };
 }
 
 /** "+3", "−2" or "" for no change, for "vs last week" labels. */
@@ -122,4 +135,73 @@ export function signed(diff: number, format: (n: number) => string = String): st
 /** Big volumes read better short: 8,450 → "8,450", 124,300 → "124K". */
 export function compact(n: number): string {
   return Math.round(n).toLocaleString(undefined, n >= 100_000 ? { notation: "compact", maximumFractionDigits: 1 } : {});
+}
+
+// ---------------------------------------------------------------------------------------------
+// Muscle-group heat map: how recently each group was trained
+// ---------------------------------------------------------------------------------------------
+
+/** Shading fades to nothing over this many days. */
+export const FADE_DAYS = 5;
+
+export interface GroupHeat {
+  group: (typeof MAIN_GROUPS)[number];
+  /** Calendar days since it was last trained (0 = today), or null if not in the entries. */
+  daysAgo: number | null;
+  /** 0 (not recently) to 1 (today), for the shading. */
+  intensity: number;
+  /** True when only a full-body exercise counted toward it. */
+  viaFullBody: boolean;
+}
+
+/** Whole calendar days from one YYYY-MM-DD to another (local days, DST-safe). */
+export function daysBetween(from: string, to: string): number {
+  const noon = (day: string) => {
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+    return new Date(y, m - 1, d, 12).getTime();
+  };
+  return Math.round((noon(to) - noon(from)) / 86_400_000);
+}
+
+export const fade = (daysAgo: number | null) =>
+  daysAgo === null ? 0 : Math.max(0, 1 - daysAgo / FADE_DAYS);
+
+/**
+ * Recency per main muscle group from recent entries (a week is plenty). A full-body exercise
+ * counts toward every group at half strength; "Other" counts toward none.
+ */
+export function muscleHeat(entries: SummaryEntry[], today: string): GroupHeat[] {
+  const direct = new Map<string, number>();
+  let fullBody: number | null = null;
+  for (const entry of entries) {
+    const ago = daysBetween(dayKey(entry.performed_at), today);
+    if (ago < 0) continue;
+    const group = entry.exercise.muscle_group;
+    if (group === "Full body") fullBody = fullBody === null ? ago : Math.min(fullBody, ago);
+    else if (direct.has(group)) direct.set(group, Math.min(direct.get(group)!, ago));
+    else direct.set(group, ago);
+  }
+  return MAIN_GROUPS.map((group) => {
+    const own = direct.get(group) ?? null;
+    const ownHeat = fade(own);
+    const bodyHeat = fade(fullBody) / 2;
+    const viaFullBody = bodyHeat > ownHeat;
+    return {
+      group,
+      daysAgo: viaFullBody ? fullBody : own,
+      intensity: Math.max(ownHeat, bodyHeat),
+      viaFullBody,
+    };
+  });
+}
+
+/**
+ * "Today", "Yesterday", "3 days ago", or "Not in 5+ days". For a past day (`ofToday` false):
+ * "That day", "Day before", "3 days before", "Not in 5+ days".
+ */
+export function agoLabel(daysAgo: number | null, ofToday = true): string {
+  if (daysAgo === null || daysAgo >= FADE_DAYS) return `Not in ${FADE_DAYS}+ days`;
+  if (daysAgo === 0) return ofToday ? "Today" : "That day";
+  if (daysAgo === 1) return ofToday ? "Yesterday" : "Day before";
+  return `${daysAgo} days ${ofToday ? "ago" : "before"}`;
 }
