@@ -9,6 +9,8 @@ export interface User {
   unit: Unit;
   /** How a new exercise opens. Missing on sessions saved before 2026-12; read as "quick". */
   log_mode?: LogMode;
+  /** Rest timer interval in seconds (Settings). Missing on older sessions; read as 120. */
+  rest_seconds?: number;
   /** Beta testers see Settings > Beta (lib/experiments.ts). */
   beta?: boolean;
   experiments?: Record<string, string>;

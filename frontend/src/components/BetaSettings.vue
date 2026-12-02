@@ -58,6 +58,10 @@ const current = (id: (typeof EXPERIMENTS)[number]["id"]) => resolveVariant(id, s
   display: flex;
   align-items: center;
   gap: 4px;
+  /* Titled like the other sections in Settings. */
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
 }
 .small {
   font-size: 0.9rem;

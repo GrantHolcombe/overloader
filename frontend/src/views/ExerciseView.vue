@@ -4,6 +4,7 @@ import ConfirmDialog from "../components/ConfirmDialog.vue";
 import DateField from "../components/DateField.vue";
 import EditEntryDialog, { type EntryPatch } from "../components/EditEntryDialog.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
+import RestTimer from "../components/RestTimer.vue";
 import SetsEditor from "../components/SetsEditor.vue";
 import Stepper from "../components/Stepper.vue";
 import WeightPills from "../components/WeightPills.vue";
@@ -37,6 +38,7 @@ import {
   type LogEntry,
   type PRKind,
 } from "../lib/lifting";
+import { restSecondsFor, startRest } from "../lib/rest";
 import { session } from "../lib/session";
 
 const props = defineProps<{ id: number }>();
@@ -101,6 +103,8 @@ function switchMode(next: "quick" | "sets") {
 // a "Fill from last" button), keep it with a big "Logged ✓", or fold it into a confirmation card.
 // Every variant also flashes the new row in History.
 const afterLog = useExperiment("after-log");
+// Beta: logging a set starts the rest timer (Settings > Beta, "Rest timer").
+const restAutostart = useExperiment("rest-autostart");
 const loggedFlash = ref(false); // keep-flash: the button turns green for a moment
 const confirmed = ref<LogEntry | null>(null); // confirm-card: the entry just logged
 const justLogged = ref<number | null>(null); // the History row to highlight
@@ -125,6 +129,7 @@ function afterLogged(entry: LogEntry) {
     justLogged.value = null;
     loggedFlash.value = false;
   }, 2200);
+  if (restAutostart.value === "on") startRest(restSecondsFor(session.user));
   if (afterLog.value === "clear" || afterLog.value === "clear-fill") clearForm();
   else if (afterLog.value === "keep-flash") loggedFlash.value = true;
   else confirmed.value = entry;
@@ -540,6 +545,7 @@ const time = (iso: string) =>
       >
         {{ loggedFlash ? "Logged ✓" : saving ? "Saving…" : isToday ? "Log it" : `Log for ${formatDay(logDay)}` }}
       </button>
+      <RestTimer />
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
 

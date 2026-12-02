@@ -32,6 +32,8 @@ class User(Base):
     unit: Mapped[str] = mapped_column(String(2), server_default="lb")
     # How the Exercise screen opens for an exercise with no history: quick or per set.
     log_mode: Mapped[str] = mapped_column(String(5), server_default="quick")
+    # Rest timer interval between sets (Settings), 15 s to 15 min.
+    rest_seconds: Mapped[int] = mapped_column(Integer, server_default="120")
     # Beta testers see Settings > Beta and pick UI variants (experiments: {id: variant}).
     beta: Mapped[bool] = mapped_column(Boolean, server_default=false())
     experiments: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
@@ -40,6 +42,7 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("unit IN ('lb', 'kg')", name="app_user_unit"),
         CheckConstraint("log_mode IN ('quick', 'sets')", name="app_user_log_mode"),
+        CheckConstraint("rest_seconds BETWEEN 15 AND 900", name="app_user_rest_seconds"),
     )
 
 

@@ -117,6 +117,8 @@ export const api = {
   setUnit: (unit: Unit) => request<User>("/api/me", { method: "PATCH", body: { unit } }),
   setLogMode: (log_mode: LogMode) =>
     request<User>("/api/me", { method: "PATCH", body: { log_mode } }),
+  setRestSeconds: (rest_seconds: number) =>
+    request<User>("/api/me", { method: "PATCH", body: { rest_seconds } }),
   /** Beta testers only: replaces all experiment choices. */
   setExperiments: (experiments: Record<string, string>) =>
     request<User>("/api/me", { method: "PATCH", body: { experiments } }),

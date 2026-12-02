@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import BetaSettings from "../components/BetaSettings.vue";
 import InstallHelpDialog from "../components/InstallHelpDialog.vue";
+import Stepper from "../components/Stepper.vue";
 import { installOption, promptInstall } from "../lib/install";
 import { useRouter } from "vue-router";
 import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
+import { clearRest, formatClock, MAX_REST, MIN_REST, REST_PRESETS, restSecondsFor } from "../lib/rest";
 import { session, setUser, signOut, type LogMode } from "../lib/session";
 
 const SUPPORT_EMAIL = "support@pumpmap.app";
@@ -33,6 +35,31 @@ async function toggleLogMode() {
   }
 }
 
+// Rest between sets: a preset from the common guidelines, or any value from 15 s to 15 min.
+// The custom field saves once you stop tapping, not on every +/−.
+const restSeconds = computed(() => restSecondsFor(session.user));
+const customRest = ref(restSeconds.value);
+watch(restSeconds, (value) => (customRest.value = value));
+const restError = ref("");
+async function chooseRest(seconds: number) {
+  restError.value = "";
+  if (!Number.isFinite(seconds) || seconds < MIN_REST || seconds > MAX_REST) {
+    restError.value = `Pick between ${formatClock(MIN_REST)} and ${formatClock(MAX_REST)}.`;
+    return;
+  }
+  if (seconds === restSeconds.value) return;
+  try {
+    setUser(await api.setRestSeconds(seconds));
+  } catch (e) {
+    restError.value = (e as Error).message;
+  }
+}
+let restTimer: number | undefined;
+watch(customRest, (value) => {
+  clearTimeout(restTimer);
+  restTimer = window.setTimeout(() => chooseRest(value), 700);
+});
+
 // Install: the browser's own prompt where there is one, Safari's steps on iPhone, and nothing
 // once the app is installed (or in a browser that can't install it).
 const installAs = computed(() => installOption());
@@ -43,6 +70,7 @@ async function installApp() {
 }
 
 function leave() {
+  clearRest();
   signOut();
   router.replace("/signin");
 }
@@ -57,7 +85,7 @@ function leave() {
 
     <section class="stack">
       <div>
-        <span class="label" id="unit-label">Weight unit</span>
+        <span class="label section-title" id="unit-label">Weight unit</span>
         <div class="segmented" role="group" aria-labelledby="unit-label">
           <button :aria-pressed="session.user?.unit === 'lb'" @click="chooseUnit('lb')">Pounds (lb)</button>
           <button :aria-pressed="session.user?.unit === 'kg'" @click="chooseUnit('kg')">Kilograms (kg)</button>
@@ -85,6 +113,35 @@ function leave() {
         <p v-if="error" class="error" role="alert">{{ error }}</p>
       </div>
 
+      <div>
+        <span class="label section-title" id="rest-label">Rest between sets</span>
+        <div class="segmented presets" role="group" aria-labelledby="rest-label">
+          <button
+            v-for="p in REST_PRESETS"
+            :key="p.seconds"
+            type="button"
+            :aria-pressed="restSeconds === p.seconds"
+            :aria-label="`${formatClock(p.seconds)}, ${p.hint.toLowerCase()}`"
+            @click="chooseRest(p.seconds)"
+          >
+            {{ formatClock(p.seconds) }}
+            <small>{{ p.hint }}</small>
+          </button>
+        </div>
+        <Stepper
+          v-model="customRest"
+          label="Custom (seconds)"
+          :step="15"
+          :min="MIN_REST"
+          :max="MAX_REST"
+        />
+        <p class="muted small">
+          The Rest button on the logging form counts down {{ formatClock(restSeconds) }}. Common
+          guidelines: 30–60 s for endurance, 1–2 min for muscle size, 2–5 min for heavy strength.
+        </p>
+        <p v-if="restError" class="error" role="alert">{{ restError }}</p>
+      </div>
+
       <div v-if="installAs">
         <button type="button" class="btn btn-block" @click="installApp">
           {{ installAs === "ios" ? "Add to Home Screen" : "Install the app" }}
@@ -95,7 +152,7 @@ function leave() {
       <BetaSettings />
 
       <div>
-        <span class="label">Help</span>
+        <span class="label section-title">Help</span>
         <a class="btn btn-block" :href="`mailto:${SUPPORT_EMAIL}`">Email {{ SUPPORT_EMAIL }}</a>
         <p class="muted small">Questions, bugs or ideas. A real person reads it.</p>
       </div>
@@ -113,6 +170,24 @@ function leave() {
 <style scoped>
 .small {
   font-size: 0.9rem;
+}
+/* Every section in Settings is titled like the switch rows ("Log per set by default"). */
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.presets {
+  margin-bottom: 12px;
+}
+.presets button {
+  display: grid;
+  min-height: 52px;
+  line-height: 1.2;
+}
+.presets small {
+  font-size: 0.7rem;
+  font-weight: 500;
 }
 /* Toggle switch: the whole row is the button, so the tap target is big. */
 .switch-row {
