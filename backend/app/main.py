@@ -11,7 +11,7 @@ settings = get_settings()
 if settings.env != "dev" and settings.jwt_secret == "dev-only-change-me":
     raise RuntimeError("Set JWT_SECRET outside dev")
 
-app = FastAPI(title="Overloader API", version="0.1.0")
+app = FastAPI(title="PumpMap API", version="0.1.0")
 
 
 @app.middleware("http")

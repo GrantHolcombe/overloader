@@ -30,7 +30,7 @@ function reload() {
 
 <template>
   <div v-if="needRefresh" class="update" role="status">
-    <span><strong>A new version of Overloader is ready.</strong></span>
+    <span><strong>A new version of PumpMap is ready.</strong></span>
     <button type="button" class="btn btn-ghost" :disabled="outbox.syncing" @click="reload">
       {{ outbox.syncing ? "Syncing…" : "Reload" }}
     </button>

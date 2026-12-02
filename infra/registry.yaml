@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Overloader: the API's image registry (ECR), the role GitHub Actions uses to push images and
+  PumpMap: the API's image registry (ECR), the role GitHub Actions uses to push images and
   deploy, the role CloudFormation uses for those deploys, and the API's own execution role.
   Everything IAM lives here, deployed by hand as root; GitHub can't change it. Deploy in
   us-west-2 before api.yaml. See infra/README.md.
@@ -8,25 +8,25 @@ Description: >-
 Parameters:
   GitHubSubjectPrefix:
     Type: String
-    Default: repo:GrantHolcombe@8533071/overloader@1473704173
+    Default: repo:GrantHolcombe@8533071/pumpmap@1473704173
     Description: >-
       The repository's OIDC subject prefix (gh api repos/OWNER/REPO/actions/oidc/customization/sub).
       Newer repos use immutable IDs (owner@id/name@id), which also stop a recreated repo with the
       same name from using this role. Only its main branch may deploy.
   FunctionName:
     Type: String
-    Default: overloader-api
+    Default: pumpmap-api
     Description: Name of the Lambda function api.yaml creates (the deploy role may update only it).
   ApiStackName:
     Type: String
-    Default: overloader-api
+    Default: pumpmap-api
     Description: The CloudFormation stack made from api.yaml (GitHub Actions may update only it).
 
 Resources:
   Repository:
     Type: AWS::ECR::Repository
     Properties:
-      RepositoryName: overloader-api
+      RepositoryName: pumpmap-api
       # Each image is tagged with its git commit; a tag can never be pointed at different code.
       ImageTagMutability: IMMUTABLE
       ImageScanningConfiguration:
@@ -61,8 +61,8 @@ Resources:
   DeployRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: overloader-github-deploy
-      Description: GitHub Actions (main branch of the Overloader repo) pushes API images and updates the function.
+      RoleName: pumpmap-github-deploy
+      Description: GitHub Actions (main branch of the PumpMap repo) pushes API images and updates the function.
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -78,7 +78,7 @@ Resources:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
                 token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:ref:refs/heads/main
       Policies:
-        - PolicyName: overloader-deploy
+        - PolicyName: pumpmap-deploy
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
@@ -139,8 +139,8 @@ Resources:
   CfnDeployRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: overloader-cfn-deploy
-      Description: CloudFormation applies overloader-api stack updates started by GitHub Actions.
+      RoleName: pumpmap-cfn-deploy
+      Description: CloudFormation applies pumpmap-api stack updates started by GitHub Actions.
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -152,7 +152,7 @@ Resources:
               StringEquals:
                 aws:SourceAccount: !Ref AWS::AccountId
       Policies:
-        - PolicyName: overloader-api-stack
+        - PolicyName: pumpmap-api-stack
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
@@ -183,27 +183,14 @@ Resources:
                 Condition:
                   StringEquals:
                     iam:PassedToService: lambda.amazonaws.com
-              # One-time cleanup: the first deploy through CloudFormation removes the execution
-              # role the api stack used to create itself (overloader-api-role). Safe to delete
-              # this statement after that deploy.
-              - Sid: RemoveTheOldExecutionRole
-                Effect: Allow
-                Action:
-                  - iam:GetRole
-                  - iam:DeleteRole
-                  - iam:DeleteRolePolicy
-                  - iam:ListRolePolicies
-                  - iam:ListAttachedRolePolicies
-                  - iam:ListInstanceProfilesForRole
-                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/overloader-api-role
 
   # What the running API may do: write its own logs, nothing else (it reaches Neon and Resend
   # over the internet with credentials from its environment, not through IAM).
   ApiExecutionRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: overloader-api-exec
-      Description: The Overloader API function. Writes its own logs and nothing else.
+      RoleName: pumpmap-api-exec
+      Description: The PumpMap API function. Writes its own logs and nothing else.
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -212,7 +199,7 @@ Resources:
               Service: lambda.amazonaws.com
             Action: sts:AssumeRole
       Policies:
-        - PolicyName: overloader-api-logs
+        - PolicyName: pumpmap-api-logs
           PolicyDocument:
             Version: "2012-10-17"
             Statement:

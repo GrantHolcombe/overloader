@@ -1,4 +1,4 @@
-// Cloudflare Worker "overloader-edge", route <app hostname>/* (overloader.hiregrant.today/* for now)
+// Cloudflare Worker "pumpmap-edge", route <app hostname>/* (pumpmap.app/* for now)
 //
 // The app's front door. One hostname for everything, so the PWA and its API share an origin
 // (no CORS) and the Lambda behind it is only reachable through here:
@@ -10,7 +10,7 @@
 //               routes like /exercise/56 aren't files, so they get index.html and the Vue router
 //               takes over.
 //
-// Settings (dashboard: Workers & Pages > overloader-edge > Settings > Variables and Secrets):
+// Settings (dashboard: Workers & Pages > pumpmap-edge > Settings > Variables and Secrets):
 //   API_ORIGIN     plain text  the Function URL, e.g. https://abc.lambda-url.us-west-2.on.aws/
 //   SITE_ORIGIN    plain text  the bucket's website endpoint (web stack output WebsiteOrigin)
 //   ORIGIN_SECRET  secret      the same value as the api stack's OriginSecret parameter

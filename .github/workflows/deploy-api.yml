@@ -25,7 +25,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # sign in to AWS as overloader-github-deploy (no stored AWS keys)
+  id-token: write # sign in to AWS as pumpmap-github-deploy (no stored AWS keys)
 
 concurrency:
   group: deploy-api
@@ -33,9 +33,9 @@ concurrency:
 
 env:
   AWS_REGION: us-west-2
-  STACK: overloader-api
-  FUNCTION: overloader-api
-  REPOSITORY: overloader-api
+  STACK: pumpmap-api
+  FUNCTION: pumpmap-api
+  REPOSITORY: pumpmap-api
 
 jobs:
   deploy:
@@ -93,13 +93,13 @@ jobs:
         run: |
           account=$(aws sts get-caller-identity --query Account --output text)
           # Only ImageTag changes; `deploy` keeps every other parameter's current value. The
-          # changes are applied by overloader-cfn-deploy (from the registry stack), not by this
+          # changes are applied by pumpmap-cfn-deploy (from the registry stack), not by this
           # role, which has no IAM or Lambda write access of its own.
           aws cloudformation deploy \
             --stack-name "$STACK" \
             --template-file infra/api.yaml \
             --parameter-overrides ImageTag="${{ steps.image.outputs.tag }}" \
-            --role-arn "arn:aws:iam::${account}:role/overloader-cfn-deploy" \
+            --role-arn "arn:aws:iam::${account}:role/pumpmap-cfn-deploy" \
             --no-fail-on-empty-changeset
           echo "Deployed \`${{ steps.image.outputs.tag }}\` (stack $STACK)" >> "$GITHUB_STEP_SUMMARY"
 

@@ -65,7 +65,7 @@ async function verify() {
   <main class="signin" :class="{ compact: step === 'code' }">
     <div class="brand">
       <img src="/favicon.svg" alt="" width="64" height="64" />
-      <h1>Overloader</h1>
+      <h1>PumpMap</h1>
       <p class="muted">Log your lifts. Beat last time.</p>
     </div>
 

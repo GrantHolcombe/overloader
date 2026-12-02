@@ -1,7 +1,7 @@
 [project]
-name = "overloader-api"
+name = "pumpmap-api"
 version = "0.1.0"
-description = "Overloader API: email sign-in and lifting logs"
+description = "PumpMap API: email sign-in and lifting logs"
 requires-python = ">=3.13"
 dependencies = [
   "fastapi>=0.165",

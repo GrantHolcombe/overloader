@@ -10,7 +10,7 @@ from app.models import User
 from app.schemas import CodeRequest, CodeVerify, TokenOut, UserOut, UserUpdate
 
 router = APIRouter(prefix="/api", tags=["auth"])
-log = logging.getLogger("overloader.auth")
+log = logging.getLogger("pumpmap.auth")
 
 
 @router.post("/auth/request-code")

@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 // The app's public address, for link previews (og:url, og:image, canonical in index.html, which
 // must be absolute). Change it here when the app moves to its final domain.
-const SITE_URL = process.env.SITE_URL ?? "https://overloader.hiregrant.today";
+const SITE_URL = process.env.SITE_URL ?? "https://pumpmap.app";
 
 export default defineConfig({
   plugins: [
@@ -18,8 +18,8 @@ export default defineConfig({
       registerType: "prompt",
       includeAssets: ["favicon.svg", "apple-touch-icon-180x180.png"],
       manifest: {
-        name: "Overloader",
-        short_name: "Overloader",
+        name: "PumpMap",
+        short_name: "PumpMap",
         description: "Log your lifts and watch progressive overload add up.",
         theme_color: "#14161a",
         background_color: "#14161a",

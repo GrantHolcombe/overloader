@@ -1,17 +1,17 @@
 # syntax=docker/dockerfile:1
 #
-# The Overloader API as one image that runs the same everywhere: on a laptop, in CI, and on
+# The PumpMap API as one image that runs the same everywhere: on a laptop, in CI, and on
 # AWS Lambda (through the Lambda Web Adapter, which turns Lambda events into plain HTTP
 # requests to uvicorn). Off Lambda the adapter does nothing, so the image also runs unchanged on
 # Fargate or Fly.io.
 #
-#   docker build -t overloader-api backend
-#   docker run -p 8080:8080 -e DATABASE_URL=... -e JWT_SECRET=... overloader-api
+#   docker build -t pumpmap-api backend
+#   docker run -p 8080:8080 -e DATABASE_URL=... -e JWT_SECRET=... pumpmap-api
 #
 # Built for ARM64 (Graviton) in CI. The same image runs the database migrations and the
 # catalog sync during a deploy:
-#   docker run ... overloader-api alembic upgrade head
-#   docker run ... overloader-api python -m app.catalog --apply
+#   docker run ... pumpmap-api alembic upgrade head
+#   docker run ... pumpmap-api python -m app.catalog --apply
 
 ARG PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.14-slim
 
@@ -40,8 +40,8 @@ COPY app ./app
 COPY migrations ./migrations
 COPY catalog ./catalog
 
-RUN useradd --system --uid 10001 --no-create-home overloader
-USER overloader
+RUN useradd --system --uid 10001 --no-create-home pumpmap
+USER pumpmap
 
 # ENV=production: the app refuses to start without a real JWT_SECRET (see app/main.py) and
 # never prints sign-in codes. Local runs can pass -e ENV=dev.

@@ -78,8 +78,10 @@ billing in Phase 2:
 - [x] Frontend on S3 behind Cloudflare (2026-11-27): the `overloader-edge` Worker serves the app
       and proxies `/api` to the Function URL at overloader.hiregrant.today until the final domain
 - [x] Resend sending domain `send.hiregrant.today`, SPF/DKIM (2026-11-27)
-- Domain and final app name (a competitor uses "Overloader"); AWS resources get rebuilt under the
-  new name
+- [x] Final app name: **PumpMap** (2026-12-02), pumpmap.app registered with DNS on Cloudflare;
+      the name is in the app
+- Move to pumpmap.app (Worker route, Resend `send.pumpmap.app`, APP_URL / SITE_URL) and rebuild
+  the AWS resources under the new name
 - Passkey sign-in (after the final domain: passkeys are bound to it)
 - Account deletion and data export
 - Legal pages: Terms, Privacy, Refunds and cancellation (see below)

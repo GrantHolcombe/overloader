@@ -1,10 +1,10 @@
-"""Migration 0004: the API's database role can use rows and nothing more."""
+"""Migrations 0004 and 0009: the API's database role (pumpmap_app) can use rows and nothing more."""
 
 from sqlalchemy import text
 
 from app.db import get_engine
 
-ROLE = "overloader_app"
+ROLE = "pumpmap_app"
 
 
 def query(sql, **params):
@@ -32,3 +32,8 @@ def test_rows_in_app_tables_only():
     assert not query("SELECT has_table_privilege(:r, 'alembic_version', 'SELECT')", r=ROLE)
     assert not query("SELECT has_schema_privilege(:r, 'public', 'CREATE')", r=ROLE)
     assert query("SELECT has_sequence_privilege(:r, 'log_entry_id_seq', 'USAGE')", r=ROLE)
+
+
+def test_old_role_name_is_gone():
+    # Migration 0009 renamed overloader_app (the working name) to pumpmap_app.
+    assert not query("SELECT exists(SELECT 1 FROM pg_roles WHERE rolname = 'overloader_app')")

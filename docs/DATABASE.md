@@ -108,11 +108,11 @@ erDiagram
   queries. `client_id` (migration `0005`) is a UUID the app picks for each new entry; a partial
   unique index on `(user_id, client_id)` means a retried request from the offline queue returns
   the entry already saved instead of logging it twice. Older entries have none.
-- **Roles** (migration `0004`): the API connects as `overloader_app`, which can select, insert,
+- **Roles** (migration `0004`, renamed from `overloader_app` in `0009`): the API connects as `pumpmap_app`, which can select, insert,
   update and delete rows in the app's tables and use their sequences, and nothing else (no schema
   changes, no `alembic_version`). Later tables get the same grants through default privileges.
   Migrations and the catalog sync run as the owner (`neondb_owner`). The role is created without a
-  password; it's set per database with `\password overloader_app` (see `infra/README.md`).
+  password; it's set per database with `\password pumpmap_app` (see `infra/README.md`).
 - **log_set** (migration `0003`): per-set detail. A *quick* entry has no rows here (every set is
   the same weight × reps). A *per-set* entry has one row per set, and its `log_entry` weight /
   reps / sets become a summary the API maintains: the heaviest set's weight and reps (the first

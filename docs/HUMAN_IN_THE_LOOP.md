@@ -4,7 +4,7 @@
 in, and decide when a set is done. That's how I use an AI coding agent: it moves a lot of
 weight, and I decide what gets lifted.*
 
-Overloader is built with an AI coding agent (Claude Code) as a tool. This log records the calls
+PumpMap (working name: Overloader) is built with an AI coding agent (Claude Code) as a tool. This log records the calls
 I made: where I set direction, steered, corrected or overruled the agent, set its limits, or
 weighed a trade-off myself. The code shows *what* was built; this shows the engineering
 judgment behind it.
@@ -23,6 +23,36 @@ Carried over from [Setups.Bike](https://github.com/GrantHolcombe/setups.bike):
 - **Local first.** Changes are checked on localhost before anything ships.
 - **Docs stay current.** Roadmap, database notes and the style guide change in the same commit as
   the code, and the work is tracked on a private GitHub Project board.
+
+---
+
+## 2026-12-02: The app is called PumpMap
+
+**Situation:** "Overloader" was a working name, and a competitor already uses it. The final name
+needed free app-store names, a domain, and no close competitor in a quick search.
+
+**Decision:**
+- **PumpMap, at pumpmap.app.** The agent checked about 150 candidates against the .com, .app,
+  .fit and .fitness registries, the App Store and Google Play, and the USPTO trademark search.
+  The shortlist was PumpMap, Rackside and PR Spree.
+- **Catchy beats descriptive.** The agent pointed out that muscle heat maps aren't unique (Fitbod
+  and Hevy have them), so the name brands one feature rather than what sets the app apart. I
+  chose it anyway: a name people remember is what gets them to the landing page, and the landing
+  page can sell the whole feature set.
+- **Known neighbor:** no PUMPMAP marks, but Arnold Schwarzenegger's company holds PUMP CLUB.
+  pumpmap.com is held (since 2006, no site), so .app is the home; .fit and .fitness are optional
+  redirects. Rackside lost on domains: rackside.com is for sale at about $6.5K, and rackside.app
+  was registered by someone else in June 2026.
+- **Registered and DNS kept where the others are:** domain in Route 53 (registered by me), DNS on
+  Cloudflare, and the Route 53 hosted zone deleted the same day so it doesn't bill.
+
+- **Rename everything, now, in one go:** the agent proposed keeping old storage keys and moving
+  AWS later to spare existing users a sign-out. I overruled it: the only users are my wife and
+  me, which is exactly why the rename happens this early. Repo, AWS stacks and IAM roles, the
+  Worker, Neon project, database and role, Resend domain and storage keys all became `pumpmap`.
+
+**Why:** Recall drives the first visit; features drive the second. And a rename is cheapest
+before there are users to break.
 
 ---
 

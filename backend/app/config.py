@@ -15,14 +15,14 @@ class Settings(BaseSettings):
     # "dev" prints sign-in codes to the console when RESEND_API_KEY isn't set.
     env: str = "dev"
     # Neon gives a postgresql:// URL; it's converted to the psycopg driver below.
-    database_url: str = "postgresql://localhost/overloader"
+    database_url: str = "postgresql://localhost/pumpmap"
     jwt_secret: str = "dev-only-change-me"
     token_days: int = 30
     # Max custom exercises per user; unset means no limit. The Pro plan will set this per plan
     # (free: 5); until billing exists everyone is unlimited.
     custom_exercise_limit: int | None = None
     resend_api_key: str | None = None
-    signin_email_from: str = "Overloader <signin@example.com>"
+    signin_email_from: str = "PumpMap <signin@example.com>"
     # Comma-separated. The Vite dev server proxies /api, so this only matters once the
     # frontend is hosted on another origin.
     cors_origins: str = ""

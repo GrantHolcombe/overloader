@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Overloader API: the FastAPI container image on Lambda (Lambda Web Adapter, ARM64) behind a
+  PumpMap API: the FastAPI container image on Lambda (Lambda Web Adapter, ARM64) behind a
   Function URL, in us-west-2. Created once by hand (it needs the secrets); after that every deploy
   updates it from GitHub Actions (deploy-api.yml), changing only ImageTag, so the stack always
   matches what's running. Secrets are NoEcho parameters typed in the console once; deploys keep
@@ -16,7 +16,7 @@ Parameters:
     Type: String
     NoEcho: true
     Description: >-
-      Neon production connection string for the overloader_app role (pooled host,
+      Neon production connection string for the pumpmap_app role (pooled host,
       ?sslmode=require). Not the owner.
   JwtSecret:
     Type: String
@@ -30,12 +30,12 @@ Parameters:
     Description: Resend API key. Empty means sign-in emails can't be sent yet (requests get a 502).
   SigninEmailFrom:
     Type: String
-    Default: "Overloader <signin@example.com>"
+    Default: "PumpMap <signin@example.com>"
     Description: Sender for sign-in codes, on a domain verified in Resend.
   CorsOrigins:
     Type: String
     Default: ""
-    Description: Comma-separated browser origins of the frontend, e.g. https://overloader.example
+    Description: Comma-separated browser origins of the frontend, e.g. https://pumpmap.example
   OriginSecret:
     Type: String
     NoEcho: true
@@ -47,7 +47,7 @@ Parameters:
     Type: String
     Default: x-client-ip
     Description: >-
-      Header holding the user's IP (for the sign-in rate limit). The overloader-edge Worker sets
+      Header holding the user's IP (for the sign-in rate limit). The pumpmap-edge Worker sets
       x-client-ip from Cloudflare's CF-Connecting-IP; trust it only with OriginSecret set.
   MemorySize:
     Type: Number
@@ -61,7 +61,7 @@ Parameters:
     Description: Most copies of the function that can run at once (a cap on runaway traffic and cost).
   ExecutionRoleName:
     Type: String
-    Default: overloader-api-exec
+    Default: pumpmap-api-exec
     Description: The function's IAM role, from the registry stack.
   ApiEnabled:
     Type: String
@@ -77,17 +77,17 @@ Resources:
   LogGroup:
     Type: AWS::Logs::LogGroup
     Properties:
-      LogGroupName: /aws/lambda/overloader-api
+      LogGroupName: /aws/lambda/pumpmap-api
       RetentionInDays: 30
 
   Function:
     Type: AWS::Lambda::Function
     Properties:
-      FunctionName: overloader-api
-      Description: Overloader API (FastAPI in a container, Lambda Web Adapter)
+      FunctionName: pumpmap-api
+      Description: PumpMap API (FastAPI in a container, Lambda Web Adapter)
       PackageType: Image
       Code:
-        ImageUri: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/overloader-api:${ImageTag}
+        ImageUri: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/pumpmap-api:${ImageTag}
       Architectures: [arm64]
       MemorySize: !Ref MemorySize
       # Includes a cold start (pulling the image, starting uvicorn, the readiness check).

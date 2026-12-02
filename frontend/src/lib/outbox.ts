@@ -22,7 +22,7 @@ export interface QueuedLog {
 
 export type SendResult = { ok: true; entry: LogEntry } | { ok: false; status: number; message: string };
 
-const KEY = "overloader.outbox";
+const KEY = "pumpmap.outbox";
 const RETRY_MS = 30_000;
 
 function load(): QueuedLog[] {

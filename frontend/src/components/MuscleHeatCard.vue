@@ -14,7 +14,7 @@ import { today } from "../lib/lifting";
 import { loadLabel, muscleLoad, type SummaryEntry } from "../lib/summary";
 
 // Show or hide the body map (the list always shows); remembered on this device.
-const SHOW_KEY = "overloader.heatmap";
+const SHOW_KEY = "pumpmap.heatmap";
 function readShown() {
   try {
     return localStorage.getItem(SHOW_KEY) !== "hidden";
