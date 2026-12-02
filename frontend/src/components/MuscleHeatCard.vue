@@ -5,9 +5,12 @@
 //
 // Its scope is the summary it's on (Grant, 2026-12-02): a workout page passes that workout's
 // entries, the week summary passes that week's. Shading is each group's sets relative to the
-// most-trained group in those entries (lib/summary.ts muscleLoad).
+// most-trained group in those entries (lib/summary.ts muscleLoad). The week also passes `asOf`
+// (today, or a past week's Sunday) so recent sets count more (x1 that day, 0.1 less per day
+// before); the list still shows plain set counts and the last day trained.
 import { computed, ref } from "vue";
 import BodyMap from "./BodyMap.vue";
+import { today } from "../lib/lifting";
 import { loadLabel, muscleLoad, type SummaryEntry } from "../lib/summary";
 
 // Show or hide the body map (the list always shows); remembered on this device.
@@ -29,9 +32,15 @@ function toggle() {
   }
 }
 
-const props = defineProps<{ entries: SummaryEntry[] }>();
+const props = defineProps<{ entries: SummaryEntry[]; asOf?: string }>();
 
-const load = computed(() => muscleLoad(props.entries));
+const load = computed(() => muscleLoad(props.entries, props.asOf));
+/** "today" or a short weekday ("Tue"), for "6 sets · last Tue". */
+function lastLabel(day: string | null) {
+  if (!day) return "";
+  if (day === today()) return "today";
+  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+}
 const shading = computed(() => Object.fromEntries(load.value.map((g) => [g.group, g.intensity])));
 // Most sets first; untrained groups keep body order at the end.
 const rows = computed(() => [...load.value].sort((a, b) => b.sets - a.sets));
@@ -61,10 +70,15 @@ const rows = computed(() => [...load.value].sort((a, b) => b.sets - a.sets));
         <li v-for="h in rows" :key="h.group" :class="{ idle: h.intensity === 0 }">
           <span class="swatch" :style="{ '--o': h.intensity ? 0.25 + 0.75 * h.intensity : 0 }" aria-hidden="true" />
           <span class="name">{{ h.group }}</span>
-          <small>{{ loadLabel(h.sets) }}{{ h.viaFullBody ? " (full body)" : "" }}</small>
+          <small>
+            {{ loadLabel(h.sets) }}{{ h.viaFullBody ? " (full body)" : ""
+            }}<template v-if="asOf && h.lastDay"> · last {{ lastLabel(h.lastDay) }}</template>
+          </small>
         </li>
       </ul>
     </div>
+    <!-- Until the knowledge base exists (board card), one line explains the weighting. -->
+    <p v-if="asOf" class="note">Shaded by sets, weighted toward the last few days.</p>
   </section>
 </template>
 
@@ -72,6 +86,11 @@ const rows = computed(() => [...load.value].sort((a, b) => b.sets - a.sets));
 .heat {
   margin-top: 16px;
   padding: 12px 14px;
+}
+.note {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 .head {
   display: flex;

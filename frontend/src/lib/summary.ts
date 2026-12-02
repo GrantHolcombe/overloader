@@ -141,37 +141,72 @@ export function compact(n: number): string {
 // Acute load: how much each muscle group did within one summary's scope
 // ---------------------------------------------------------------------------------------------
 
+/** Weight for a set done `daysAgo` days before the "as of" day: x1 that day, 0.1 less per day
+ * before (Grant, 2026-12-02), so six days out is x0.4. Never below 0. */
+export const FRESHNESS_STEP = 0.1;
+export const freshness = (daysAgo: number) => Math.max(0, 1 - FRESHNESS_STEP * Math.max(0, daysAgo));
+
+/** Whole calendar days from one YYYY-MM-DD to another (local days, DST-safe). */
+export function daysBetween(from: string, to: string): number {
+  const noon = (day: string) => {
+    const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+    return new Date(y, m - 1, d, 12).getTime();
+  };
+  return Math.round((noon(to) - noon(from)) / 86_400_000);
+}
+
 export interface GroupLoad {
   group: (typeof MAIN_GROUPS)[number];
   /** Sets that count toward this group: its own, plus half of every full-body set. */
   sets: number;
-  /** 0 (untrained) to 1 (the most-trained group in this scope), for the shading. */
+  /** The same sets weighted by freshness (equal to `sets` when there's no "as of" day). */
+  weighted: number;
+  /** 0 (untrained) to 1 (the most-loaded group in this scope), for the shading. */
   intensity: number;
   /** True when only full-body sets counted toward it. */
   viaFullBody: boolean;
+  /** The last local day (YYYY-MM-DD) it was trained in this scope, or null. */
+  lastDay: string | null;
 }
 
 /**
  * Load per main muscle group from exactly the entries given: one workout, or one week (Grant,
  * 2026-12-02: Acute load has the same scope as the summary it's on). Shaded relative to the
- * group with the most sets. A full-body set counts half toward every group; "Other" counts
- * toward none.
+ * most-loaded group. A full-body set counts half toward every group; "Other" toward none.
+ *
+ * With `asOf` (the week view: today, or a past week's Sunday), each set is weighted by
+ * freshness(days before asOf), so recent work counts more, the way acute training load is
+ * usually measured (the acute:chronic workload ratio uses a decaying average). A workout is a
+ * single day, so it passes no `asOf`.
  */
-export function muscleLoad(entries: SummaryEntry[]): GroupLoad[] {
-  const own = new Map<string, number>();
-  let fullBody = 0;
+export function muscleLoad(entries: SummaryEntry[], asOf?: string): GroupLoad[] {
+  const own = new Map<string, { sets: number; weighted: number; last: string }>();
+  const body = { sets: 0, weighted: 0, last: "" };
   for (const entry of entries) {
+    const day = dayKey(entry.performed_at);
     const sets = setsOf(entry).length;
+    const weighted = sets * (asOf ? freshness(daysBetween(day, asOf)) : 1);
     const group = entry.exercise.muscle_group;
-    if (group === "Full body") fullBody += sets;
-    else own.set(group, (own.get(group) ?? 0) + sets);
+    if (group === "Other") continue;
+    const into = group === "Full body" ? body : own.get(group) ?? { sets: 0, weighted: 0, last: "" };
+    into.sets += sets;
+    into.weighted += weighted;
+    if (day > into.last) into.last = day;
+    if (group !== "Full body") own.set(group, into);
   }
   const rows = MAIN_GROUPS.map((group) => {
-    const direct = own.get(group) ?? 0;
-    return { group, sets: direct + fullBody / 2, viaFullBody: direct === 0 && fullBody > 0 };
+    const g = own.get(group);
+    const last = [g?.last ?? "", body.last].sort().at(-1) || null;
+    return {
+      group,
+      sets: (g?.sets ?? 0) + body.sets / 2,
+      weighted: (g?.weighted ?? 0) + body.weighted / 2,
+      viaFullBody: !g && body.sets > 0,
+      lastDay: last,
+    };
   });
-  const max = Math.max(0, ...rows.map((r) => r.sets));
-  return rows.map((r) => ({ ...r, intensity: max ? r.sets / max : 0 }));
+  const max = Math.max(0, ...rows.map((r) => r.weighted));
+  return rows.map((r) => ({ ...r, intensity: max ? r.weighted / max : 0 }));
 }
 
 /** "6 sets", "1 set", "1.5 sets" (half sets come from full-body work), or "Not trained". */

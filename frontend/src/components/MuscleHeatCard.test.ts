@@ -5,7 +5,7 @@ import type { SummaryEntry } from "../lib/summary";
 import MuscleHeatCard from "./MuscleHeatCard.vue";
 
 let id = 0;
-const entry = (group: string, sets: number): SummaryEntry => ({
+const entry = (group: string, sets: number, day = "2026-12-01"): SummaryEntry => ({
   id: ++id,
   exercise_id: 1,
   weight: 100,
@@ -13,10 +13,12 @@ const entry = (group: string, sets: number): SummaryEntry => ({
   reps: 5,
   sets,
   set_details: [],
-  performed_at: "2026-12-01T17:00:00Z",
+  performed_at: new Date(`${day}T12:00:00`).toISOString(),
   exercise: { id: 1, name: group, muscle_group: group },
 });
-const card = (entries: SummaryEntry[]) => mount(MuscleHeatCard, { props: { entries } });
+const card = (entries: SummaryEntry[], asOf?: string) => mount(MuscleHeatCard, { props: { entries, asOf } });
+const shade = (w: ReturnType<typeof card>, group: string) =>
+  Number(w.findAll(".groups li").find((li) => li.text().includes(group))!.get(".swatch").attributes("style")!.match(/--o: ([\d.]+)/)![1]);
 
 beforeEach(() => localStorage.clear());
 
@@ -47,6 +49,22 @@ describe("MuscleHeatCard", () => {
     expect(w.get("button.toggle").attributes("aria-label")).toBe("Show body map");
     expect(w.get("button.toggle").attributes("aria-pressed")).toBe("false");
     expect(card([entry("Arms", 3)]).find(".body-map").exists()).toBe(false);
+  });
+
+  it("week mode: recent sets shade more, the list stays plain with the last day, and a note says so", () => {
+    // Fixed past dates, so "today" never applies: Sun Nov 30 2025, legs that day (x1), chest
+    // that Tuesday (5 days before: x0.5).
+    const w = card([entry("Chest", 6, "2025-11-25"), entry("Legs", 4, "2025-11-30")], "2025-11-30");
+    expect(shade(w, "Legs")).toBeGreaterThan(shade(w, "Chest")); // 4 x1 beats 6 x0.5
+    expect(w.findAll(".groups li").find((li) => li.text().includes("Chest"))!.text()).toMatch(/6 sets\s*· last Tue/);
+    expect(w.get(".note").text()).toBe("Shaded by sets, weighted toward the last few days.");
+  });
+
+  it("workout mode: no weighting, no last day, no note", () => {
+    const w = card([entry("Chest", 6, "2026-12-01"), entry("Legs", 4, "2026-12-06")]);
+    expect(shade(w, "Chest")).toBeGreaterThan(shade(w, "Legs"));
+    expect(w.text()).not.toContain("last");
+    expect(w.find(".note").exists()).toBe(false);
   });
 
   it("doesn't show for a summary with nothing in it", () => {

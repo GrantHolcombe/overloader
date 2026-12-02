@@ -133,8 +133,9 @@ const vsLabel = computed(() => (isThisWeek.value ? "vs last week" : "vs week bef
     <template v-else>
       <SummaryStats label="Week totals" :stats="stats" :vs-label="vsLabel" />
 
-      <!-- Same scope as this page: this week's entries only. -->
-      <MuscleHeatCard :entries="weekEntries" />
+      <!-- Same scope as this page: this week's entries only, weighted toward the most recent
+           days as of today (this week) or Sunday (a past week). -->
+      <MuscleHeatCard :entries="weekEntries" :as-of="isThisWeek ? today() : shiftDay(week, 6)" />
 
       <p v-if="!summary.total.sets" class="muted">
         Nothing logged {{ isThisWeek ? "yet this week" : `the week of ${formatWeek(week)}` }}.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayKey } from "./lifting";
-import { compact, formatWeek, loadLabel, muscleLoad, signed, summarizeWeek, totals, weekStart, type SummaryEntry } from "./summary";
+import { compact, daysBetween, formatWeek, freshness, loadLabel, muscleLoad, signed, summarizeWeek, totals, weekStart, type SummaryEntry } from "./summary";
 
 let id = 0;
 // Noon local time on a day, so the entry lands on that local day in any time zone.
@@ -123,6 +123,8 @@ describe("formatting", () => {
 describe("muscleLoad", () => {
   const load = (entries: SummaryEntry[]) =>
     Object.fromEntries(muscleLoad(entries).map((h) => [h.group, h]));
+  const load2 = (entries: SummaryEntry[], asOf: string) =>
+    Object.fromEntries(muscleLoad(entries, asOf).map((h) => [h.group, h]));
 
   it("counts sets per group in exactly the entries given, shaded against the most-trained", () => {
     const l = load([
@@ -158,6 +160,25 @@ describe("muscleLoad", () => {
 
   it("is all zero for no entries", () => {
     expect(muscleLoad([]).every((g) => g.sets === 0 && g.intensity === 0)).toBe(true);
+  });
+
+  it("with an as-of day, weights sets by freshness: x1 that day, 0.1 less per day before", () => {
+    const l = load2(
+      [
+        entry("2026-11-29", "Squat", "Legs", { sets: 4 }), // Sunday: x1 -> 4
+        entry("2026-11-24", "Bench Press", "Chest", { sets: 6 }), // Tuesday, 5 days before: x0.5 -> 3
+      ],
+      "2026-11-29",
+    );
+    expect(l.Legs).toMatchObject({ sets: 4, weighted: 4, intensity: 1, lastDay: "2026-11-29" });
+    expect(l.Chest).toMatchObject({ sets: 6, intensity: 0.75, lastDay: "2026-11-24" });
+    expect(l.Chest!.weighted).toBeCloseTo(3);
+  });
+
+  it("freshness bottoms out at zero and ignores the future", () => {
+    expect([0, 1, 6, 10, 20].map(freshness).map((f) => Math.round(f * 10) / 10)).toEqual([1, 0.9, 0.4, 0, 0]);
+    expect(freshness(-1)).toBe(1);
+    expect(daysBetween("2026-11-30", "2026-12-02")).toBe(2);
   });
 
   it("labels sets in words", () => {

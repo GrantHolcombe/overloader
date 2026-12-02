@@ -114,5 +114,6 @@ test("two workouts in a day get their own boxes; rows open exercises, the headin
   const load = page.getByRole("region", { name: "Acute load" });
   await expect(load.getByRole("listitem").first()).toContainText(/Legs\s*6 sets/);
   await expect(load.getByRole("listitem").filter({ hasText: "Chest" })).toContainText("Not trained");
+  await expect(load).not.toContainText("weighted toward"); // one session: no freshness weighting
   await expect(page.getByRole("region", { name: "Workout summary" })).toContainText("Exercises");
 });
