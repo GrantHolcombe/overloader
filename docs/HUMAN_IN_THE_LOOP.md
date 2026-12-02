@@ -13,6 +13,25 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-02: How the Up next cards ship
+
+**Situation:** Four cards were up next (support email, rest timer, cardio, knowledge base), and
+the agent asked how to ship them and about the open product calls.
+
+**Decision:**
+- **One PR per card**, each reviewed and deployed on its own.
+- **Support email:** `support@pumpmap.app` forwards to my inbox through Cloudflare Email Routing
+  (free), rather than adding the domain to Google Workspace.
+- **Rest timer auto-start** after "Log it" is a **Beta experiment**, not a setting yet, so I can
+  live with it before deciding.
+- **Cardio logs time only.** Distance is left out for now.
+
+**Why:** Small PRs keep each deploy easy to check and roll back. Forwarding costs nothing, and
+replying as support can be added later. Auto-start changes how logging feels, and the beta switch
+lets me try it before it's a real setting. Distance can be added later without a rewrite.
+
+---
+
 ## How I work with the agent
 
 Carried over from [Setups.Bike](https://github.com/GrantHolcombe/setups.bike):

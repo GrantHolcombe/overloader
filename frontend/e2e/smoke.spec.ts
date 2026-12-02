@@ -7,6 +7,10 @@ test("sign in with an emailed code, then sign out", async ({ page, signIn }) => 
   await expect(page.getByLabel("Find an exercise")).toBeVisible();
 
   await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("link", { name: "Email support@pumpmap.app" })).toHaveAttribute(
+    "href",
+    "mailto:support@pumpmap.app",
+  );
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/signin");
 
