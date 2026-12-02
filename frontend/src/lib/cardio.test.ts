@@ -8,6 +8,7 @@ import {
   formatShort,
   isCardio,
   liftMetrics,
+  matches,
   personalRecords,
   setsOf,
   wouldSetRecords,
@@ -111,6 +112,17 @@ describe("cardio entries", () => {
 
   it("get no quick-pick weights", () => {
     expect(quickWeights({ equipment: "Machine", muscle_group: "Cardio" }, "lb", [run(30)], "scaled")).toEqual([]);
+  });
+});
+
+describe("cardio search", () => {
+  it("finds the ergs by the names people use", () => {
+    const ski = { name: "Ski Erg", equipment: "Machine", muscle_group: "Cardio" };
+    const row = { name: "Rowing Machine", equipment: "Machine", muscle_group: "Cardio" };
+    expect(matches("skierg", ski)).toBe(true);
+    expect(matches("erg", row)).toBe(true);
+    expect(matches("rower", row)).toBe(true);
+    expect(matches("cardio", ski)).toBe(true);
   });
 });
 

@@ -22,6 +22,7 @@ def test_cardio_machines_are_in_the_catalog(client, signed_in):
         "Elliptical",
         "Rowing Machine",
         "Stair Climber",
+        "Ski Erg",
     }
 
 

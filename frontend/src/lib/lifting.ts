@@ -248,6 +248,8 @@ const ALIASES: [RegExp, string][] = [
   [/leg extension/i, "quad extension"],
   [/calf raise/i, "calves"],
   [/pulldown/i, "pull down lat"],
+  [/ski erg/i, "skierg ski ergometer"],
+  [/rowing machine/i, "rower erg ergometer"],
 ];
 
 export function matches(
