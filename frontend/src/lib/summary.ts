@@ -138,21 +138,13 @@ export function compact(n: number): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Muscle-group heat map: how recently each group was trained
+// Acute load: how much each muscle group did within one summary's scope
 // ---------------------------------------------------------------------------------------------
 
-/** Shading fades to nothing over this many days. */
-export const FADE_DAYS = 5;
-
-export interface GroupHeat {
-  group: (typeof MAIN_GROUPS)[number];
-  /** Calendar days since it was last trained (0 = today), or null if not in the entries. */
-  daysAgo: number | null;
-  /** 0 (not recently) to 1 (today), for the shading. */
-  intensity: number;
-  /** True when only a full-body exercise counted toward it. */
-  viaFullBody: boolean;
-}
+/** Weight for a set done `daysAgo` days before the "as of" day: x1 that day, 0.1 less per day
+ * before (Grant, 2026-12-02), so six days out is x0.4. Never below 0. */
+export const FRESHNESS_STEP = 0.1;
+export const freshness = (daysAgo: number) => Math.max(0, 1 - FRESHNESS_STEP * Math.max(0, daysAgo));
 
 /** Whole calendar days from one YYYY-MM-DD to another (local days, DST-safe). */
 export function daysBetween(from: string, to: string): number {
@@ -163,45 +155,63 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((noon(to) - noon(from)) / 86_400_000);
 }
 
-export const fade = (daysAgo: number | null) =>
-  daysAgo === null ? 0 : Math.max(0, 1 - daysAgo / FADE_DAYS);
-
-/**
- * Recency per main muscle group from recent entries (a week is plenty). A full-body exercise
- * counts toward every group at half strength; "Other" counts toward none.
- */
-export function muscleHeat(entries: SummaryEntry[], today: string): GroupHeat[] {
-  const direct = new Map<string, number>();
-  let fullBody: number | null = null;
-  for (const entry of entries) {
-    const ago = daysBetween(dayKey(entry.performed_at), today);
-    if (ago < 0) continue;
-    const group = entry.exercise.muscle_group;
-    if (group === "Full body") fullBody = fullBody === null ? ago : Math.min(fullBody, ago);
-    else if (direct.has(group)) direct.set(group, Math.min(direct.get(group)!, ago));
-    else direct.set(group, ago);
-  }
-  return MAIN_GROUPS.map((group) => {
-    const own = direct.get(group) ?? null;
-    const ownHeat = fade(own);
-    const bodyHeat = fade(fullBody) / 2;
-    const viaFullBody = bodyHeat > ownHeat;
-    return {
-      group,
-      daysAgo: viaFullBody ? fullBody : own,
-      intensity: Math.max(ownHeat, bodyHeat),
-      viaFullBody,
-    };
-  });
+export interface GroupLoad {
+  group: (typeof MAIN_GROUPS)[number];
+  /** Sets that count toward this group: its own, plus half of every full-body set. */
+  sets: number;
+  /** The same sets weighted by freshness (equal to `sets` when there's no "as of" day). */
+  weighted: number;
+  /** 0 (untrained) to 1 (the most-loaded group in this scope), for the shading. */
+  intensity: number;
+  /** True when only full-body sets counted toward it. */
+  viaFullBody: boolean;
+  /** The last local day (YYYY-MM-DD) it was trained in this scope, or null. */
+  lastDay: string | null;
 }
 
 /**
- * "Today", "Yesterday", "3 days ago", or "Not in 5+ days". For a past day (`ofToday` false):
- * "That day", "Day before", "3 days before", "Not in 5+ days".
+ * Load per main muscle group from exactly the entries given: one workout, or one week (Grant,
+ * 2026-12-02: Acute load has the same scope as the summary it's on). Shaded relative to the
+ * most-loaded group. A full-body set counts half toward every group; "Other" toward none.
+ *
+ * With `asOf` (the week view: today, or a past week's Sunday), each set is weighted by
+ * freshness(days before asOf), so recent work counts more, the way acute training load is
+ * usually measured (the acute:chronic workload ratio uses a decaying average). A workout is a
+ * single day, so it passes no `asOf`.
  */
-export function agoLabel(daysAgo: number | null, ofToday = true): string {
-  if (daysAgo === null || daysAgo >= FADE_DAYS) return `Not in ${FADE_DAYS}+ days`;
-  if (daysAgo === 0) return ofToday ? "Today" : "That day";
-  if (daysAgo === 1) return ofToday ? "Yesterday" : "Day before";
-  return `${daysAgo} days ${ofToday ? "ago" : "before"}`;
+export function muscleLoad(entries: SummaryEntry[], asOf?: string): GroupLoad[] {
+  const own = new Map<string, { sets: number; weighted: number; last: string }>();
+  const body = { sets: 0, weighted: 0, last: "" };
+  for (const entry of entries) {
+    const day = dayKey(entry.performed_at);
+    const sets = setsOf(entry).length;
+    const weighted = sets * (asOf ? freshness(daysBetween(day, asOf)) : 1);
+    const group = entry.exercise.muscle_group;
+    if (group === "Other") continue;
+    const into = group === "Full body" ? body : own.get(group) ?? { sets: 0, weighted: 0, last: "" };
+    into.sets += sets;
+    into.weighted += weighted;
+    if (day > into.last) into.last = day;
+    if (group !== "Full body") own.set(group, into);
+  }
+  const rows = MAIN_GROUPS.map((group) => {
+    const g = own.get(group);
+    const last = [g?.last ?? "", body.last].sort().at(-1) || null;
+    return {
+      group,
+      sets: (g?.sets ?? 0) + body.sets / 2,
+      weighted: (g?.weighted ?? 0) + body.weighted / 2,
+      viaFullBody: !g && body.sets > 0,
+      lastDay: last,
+    };
+  });
+  const max = Math.max(0, ...rows.map((r) => r.weighted));
+  return rows.map((r) => ({ ...r, intensity: max ? r.weighted / max : 0 }));
+}
+
+/** "6 sets", "1 set", "1.5 sets" (half sets come from full-body work), or "Not trained". */
+export function loadLabel(sets: number): string {
+  if (sets <= 0) return "Not trained";
+  const n = Number.isInteger(sets) ? String(sets) : sets.toFixed(1);
+  return `${n} ${sets === 1 ? "set" : "sets"}`;
 }

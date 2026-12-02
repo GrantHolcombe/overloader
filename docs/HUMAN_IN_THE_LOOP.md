@@ -26,6 +26,29 @@ Carried over from [Setups.Bike](https://github.com/GrantHolcombe/setups.bike):
 
 ---
 
+## 2026-12-02: Acute load matches its page, and fresher work counts more
+
+**Situation:** Acute load sat on the week and workout summaries but measured its own five-day
+window, so a workout's card showed other sessions and a past week's card reached outside the
+week.
+
+**Decision:**
+- **Same scope as the page:** a workout's card covers only that workout, the week's card only
+  that week. Shading became load (sets per group, relative to the most-trained group), since
+  "how recently" means nothing inside one session.
+- **Freshness on the week view:** each set is weighted x1 on the day it's measured from (today,
+  or a past week's Sunday) and 0.1 less per day before. The agent pointed out that acute load is
+  normally measured with a decaying average (the acute:chronic workload ratio); I picked the
+  simple linear curve, which can be tuned later through the Beta experiments.
+- **Explain it in the app:** a one-line note now, a knowledge-base page and a fuller landing
+  page as backlog cards.
+
+**Why:** A summary should describe what's on the page, and for the week, Sunday's legs matter
+more to tomorrow's session than Monday's chest. I want to hear about established standards when
+they exist, then make the call.
+
+---
+
 ## 2026-12-01: Tests grow with the app
 
 **Situation:** The app had API tests against a real database and unit tests for its logic, but

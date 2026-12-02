@@ -11,7 +11,7 @@ import MuscleHeatCard from "../components/MuscleHeatCard.vue";
 import SummaryStats from "../components/SummaryStats.vue";
 import { track } from "../lib/loading";
 import { api, type Workout } from "../lib/api";
-import { dayKey, formatDay, formatShort, today } from "../lib/lifting";
+import { dayKey, formatDay, formatShort } from "../lib/lifting";
 import { session } from "../lib/session";
 import { compact, groupRows } from "../lib/summary";
 import { byExercise, formatMinutes, nextStep, routineSteps, workoutStats } from "../lib/workout";
@@ -134,8 +134,8 @@ async function ungroup() {
 
       <template v-if="workout.entries.length">
         <SummaryStats label="Workout summary" :stats="statCards" />
-        <!-- As of the workout's day: this session plus the days before it. -->
-        <MuscleHeatCard :as-of="day ?? today()" />
+        <!-- Same scope as this page: this workout's entries only. -->
+        <MuscleHeatCard :entries="workout.entries" />
         <MuscleGroupRows :groups="groups" :unit="unit" />
       </template>
 

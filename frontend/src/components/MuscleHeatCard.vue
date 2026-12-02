@@ -1,16 +1,17 @@
 <script setup lang="ts">
-// "Acute load": the body outline shaded by how recently each muscle group was trained
-// (fading over FADE_DAYS), with the same information as a list for anyone who can't rely on the
-// colors. Pro in the plan; ungated until billing (ROADMAP.md).
+// "Acute load": the body outline shaded by how much each muscle group did, with the same
+// numbers as a list for anyone who can't rely on the colors. Pro in the plan; ungated until
+// billing (ROADMAP.md).
 //
-// Shown in the week summary and on a workout page, measured as of `asOf` (YYYY-MM-DD): the end
-// of the week shown (today for this week), or the workout's day. Entries after that day don't
-// count.
-import { computed, ref, watch } from "vue";
+// Its scope is the summary it's on (Grant, 2026-12-02): a workout page passes that workout's
+// entries, the week summary passes that week's. Shading is each group's sets relative to the
+// most-trained group in those entries (lib/summary.ts muscleLoad). The week also passes `asOf`
+// (today, or a past week's Sunday) so recent sets count more (x1 that day, 0.1 less per day
+// before); the list still shows plain set counts and the last day trained.
+import { computed, ref } from "vue";
 import BodyMap from "./BodyMap.vue";
-import { api } from "../lib/api";
-import { dayRange, formatDay, shiftDay, today } from "../lib/lifting";
-import { agoLabel, FADE_DAYS, muscleHeat, type SummaryEntry } from "../lib/summary";
+import { today } from "../lib/lifting";
+import { loadLabel, muscleLoad, type SummaryEntry } from "../lib/summary";
 
 // Show or hide the body map (the list always shows); remembered on this device.
 const SHOW_KEY = "overloader.heatmap";
@@ -31,46 +32,24 @@ function toggle() {
   }
 }
 
-const props = defineProps<{ asOf: string }>();
-const isToday = computed(() => props.asOf >= today());
-const day = computed(() => (isToday.value ? today() : props.asOf));
+const props = defineProps<{ entries: SummaryEntry[]; asOf?: string }>();
 
-const entries = ref<SummaryEntry[]>([]);
-const loaded = ref(false);
-
-watch(
-  day,
-  async (asOf) => {
-    try {
-      const [from] = dayRange(shiftDay(asOf, -FADE_DAYS));
-      const [, to] = dayRange(asOf);
-      const rows = await api.logsBetween(from, to);
-      if (asOf === day.value) entries.value = rows; // ignore a slower, older answer
-    } catch {
-      // Offline with nothing cached: the card just doesn't show.
-      entries.value = [];
-    } finally {
-      loaded.value = true;
-    }
-  },
-  { immediate: true },
-);
-
-const heat = computed(() => muscleHeat(entries.value, day.value));
-const shading = computed(() => Object.fromEntries(heat.value.map((h) => [h.group, h.intensity])));
-// Most recent first, then the rest in body order.
-const rows = computed(() =>
-  [...heat.value].sort((a, b) => (a.daysAgo ?? 99) - (b.daysAgo ?? 99)),
-);
+const load = computed(() => muscleLoad(props.entries, props.asOf));
+/** "today" or a short weekday ("Tue"), for "6 sets · last Tue". */
+function lastLabel(day: string | null) {
+  if (!day) return "";
+  if (day === today()) return "today";
+  return new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+}
+const shading = computed(() => Object.fromEntries(load.value.map((g) => [g.group, g.intensity])));
+// Most sets first; untrained groups keep body order at the end.
+const rows = computed(() => [...load.value].sort((a, b) => b.sets - a.sets));
 </script>
 
 <template>
-  <section v-if="loaded && entries.length" class="card heat" aria-labelledby="heat-title">
+  <section v-if="entries.length" class="card heat" aria-labelledby="heat-title">
     <div class="head">
-      <h2 id="heat-title">
-        Acute load
-        <small v-if="!isToday" class="as-of">as of {{ formatDay(day) }}</small>
-      </h2>
+      <h2 id="heat-title">Acute load</h2>
       <button
         type="button"
         class="toggle"
@@ -91,10 +70,15 @@ const rows = computed(() =>
         <li v-for="h in rows" :key="h.group" :class="{ idle: h.intensity === 0 }">
           <span class="swatch" :style="{ '--o': h.intensity ? 0.25 + 0.75 * h.intensity : 0 }" aria-hidden="true" />
           <span class="name">{{ h.group }}</span>
-          <small>{{ agoLabel(h.daysAgo, isToday) }}{{ h.viaFullBody && h.intensity ? " (full body)" : "" }}</small>
+          <small>
+            {{ loadLabel(h.sets) }}{{ h.viaFullBody ? " (full body)" : ""
+            }}<template v-if="asOf && h.lastDay"> · last {{ lastLabel(h.lastDay) }}</template>
+          </small>
         </li>
       </ul>
     </div>
+    <!-- Until the knowledge base exists (board card), one line explains the weighting. -->
+    <p v-if="asOf" class="note">Shaded by sets, weighted toward the last few days.</p>
   </section>
 </template>
 
@@ -102,6 +86,11 @@ const rows = computed(() =>
 .heat {
   margin-top: 16px;
   padding: 12px 14px;
+}
+.note {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 .head {
   display: flex;
@@ -111,11 +100,6 @@ const rows = computed(() =>
 .head h2 {
   margin: 0;
   flex: 1;
-}
-.as-of {
-  font-size: 0.8rem;
-  font-weight: 400;
-  margin-left: 6px;
 }
 .head {
   margin-bottom: 8px;
