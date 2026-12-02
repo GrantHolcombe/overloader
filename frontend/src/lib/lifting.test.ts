@@ -17,6 +17,7 @@ import {
   dailySeries,
   estimatedOneRepMax,
   matches,
+  mergeById,
   relativeDay,
   type LogEntry,
 } from "./lifting";
@@ -230,5 +231,16 @@ describe("per-set entries", () => {
     const first = entry({ id: 1, performed_at: "2026-11-01T18:00:00", weight: 150, reps: 5, sets: 3 });
     const second = { ...pyramid, id: 2, performed_at: "2026-11-05T18:00:00" };
     expect(personalRecords([first, second]).get(2)).toEqual(["weight", "e1rm", "volume"]);
+  });
+});
+
+describe("mergeById", () => {
+  it("keeps each id once, whichever list it came in, newest version winning", () => {
+    const a = { id: 1, v: "old" };
+    const b = { id: 2, v: "b" };
+    const a2 = { id: 1, v: "new" };
+    expect(mergeById([a, b], [a2])).toEqual([a2, b]);
+    expect(mergeById([], [a, b])).toEqual([a, b]);
+    expect(mergeById([a], [])).toEqual([a]);
   });
 });

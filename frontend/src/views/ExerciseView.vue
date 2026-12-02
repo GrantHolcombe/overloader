@@ -19,6 +19,7 @@ import {
   entryBefore,
   formatDay,
   formatEntry,
+  mergeById,
   personalRecords,
   PR_LABELS,
   relativeDay,
@@ -184,7 +185,10 @@ function prefill() {
 
 onMounted(async () => {
   try {
-    [exercise.value, logs.value] = await Promise.all([api.exercise(props.id), api.logs(props.id)]);
+    const [ex, history] = await Promise.all([api.exercise(props.id), api.logs(props.id)]);
+    exercise.value = ex;
+    // Merge, don't replace: an entry logged while this was loading must stay, exactly once.
+    logs.value = sortLogs(mergeById(logs.value, history));
     prefill();
   } catch (e) {
     error.value = (e as Error).message;
@@ -197,7 +201,7 @@ watch(
   () => outbox.version,
   async () => {
     try {
-      logs.value = await api.logs(props.id);
+      logs.value = sortLogs(mergeById(logs.value, await api.logs(props.id)));
     } catch {
       // Still flaky; the queued copy stays visible until the next sync.
     }
@@ -231,7 +235,7 @@ async function save() {
       showToast(set ? `New PR! ${recordText(set)} · saved on this phone` : "Saved on this phone · syncs when you have signal", set ? "pr" : "ok");
       return;
     }
-    logs.value = sortLogs([entry, ...logs.value]);
+    logs.value = sortLogs(mergeById(logs.value, [entry]));
     loadWorkout();
     const set = records.value.get(entry.id);
     if (set) showToast(`New PR! ${recordText(set)}`, "pr");

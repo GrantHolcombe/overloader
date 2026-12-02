@@ -343,3 +343,14 @@ export function describeDiff(c: Comparison, unit: Unit): string {
     c.basis === "sets" ? count(c.repsDiff, "total rep", "total reps") : count(c.repsDiff, "rep", "reps");
   return [weight, reps, count(c.setsDiff, "set", "sets")].join(" · ");
 }
+
+/**
+ * Entries from `current` and `incoming` with each id once; for an id in both, `incoming` wins.
+ * Used when a history response and a newly logged entry can arrive in either order (a slow first
+ * load, then a quick "Log it"), so the new entry never shows twice or goes missing.
+ */
+export function mergeById<T extends { id: number }>(current: T[], incoming: T[]): T[] {
+  const byId = new Map(current.map((e) => [e.id, e]));
+  for (const e of incoming) byId.set(e.id, e);
+  return [...byId.values()];
+}
