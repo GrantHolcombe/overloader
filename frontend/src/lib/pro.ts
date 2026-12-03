@@ -5,18 +5,21 @@ import { reactive } from "vue";
 import { ApiError } from "./api";
 import type { User } from "./session";
 
-import { FREE_CUSTOM_EXERCISES, PRICES, price, type Interval } from "./prices";
+import { FREE_CUSTOM_EXERCISES, PRICES, money, price, type Interval } from "./prices";
 
 export { PRICES, price, type Interval };
 
 /** Yearly against twelve months of monthly, as a whole percent. */
 export const YEARLY_SAVING = Math.round((1 - PRICES.year.amount / (PRICES.month.amount * 12)) * 100);
 
-/** The line next to Subscribe (auto-renewal disclosure). */
+/** The terms right above Subscribe (California's automatic renewal law: clear and conspicuous,
+ *  next to the button): that it renews, how often, at what price, no minimum, how to cancel. */
 export function renewalNote(i: Interval): string {
+  const every = i === "year" ? "every year" : "every month";
   return (
-    `Renews automatically at ${price(i)} until you cancel. Cancel anytime in Settings > ` +
-    `Manage subscription; Pro stays on until the end of the period you've paid for.`
+    `Renews automatically ${every} at ${money(PRICES[i].amount)} until you cancel. No minimum term. Cancel ` +
+    `anytime in Settings > Manage subscription; you keep Pro until the end of the period you've ` +
+    `paid for.`
   );
 }
 

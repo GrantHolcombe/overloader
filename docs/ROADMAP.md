@@ -141,7 +141,7 @@ digital subscriptions sold inside a store app. As a PWA, Stripe is fine.
 
 Built 2026-12-03 as static pages (`frontend/pages/legal/`), ported from Setups.Bike's:
 - [x] **Privacy Policy** (live): what's stored, processors (AWS, Neon, Cloudflare, Resend,
-  Stripe), retention, export and deletion by email, minimum age 13, email click tracking, and a
+  Stripe), retention, export and deletion in Settings (2026-12-03), minimum age 13, email click tracking, and a
   section treating the training log as possible *consumer health data* (Washington's My Health My
   Data Act): collected only to provide the app, never sold or used for ads.
 - [ ] **Terms of Service** and **Refunds and cancellation** (drafts, marked "not in effect"):
@@ -149,6 +149,15 @@ Built 2026-12-03 as static pages (`frontend/pages/legal/`), ported from Setups.B
   notice of price changes), the 14-day yearly refund window. Finalize after the Managed Payments
   vs Stripe Tax decision (who the seller is changes the payment and refund sections) and the free
   trial question, then remove `"draft"` in `pages/sections.json` and set their effective date.
+- [x] **Automatic renewal (California)**, 2026-12-03: the terms (renews every month/year at the
+  price, no minimum, how to cancel) are set off right above Subscribe, cancelling is online
+  (Stripe's portal), and each new subscriber gets a confirmation email with the same terms.
+- [ ] **Stripe settings, in the live account before charging real money** (Billing >
+  Subscriptions and emails, as set in the sandbox 2026-12-03): renewal reminder emails on, sent
+  30 days ahead (California wants 15–45 days' notice before a yearly renewal); payment-method
+  updates and the "manage your subscription" link both go to Stripe-hosted pages; and
+  successful-payment receipts. Once the Terms are final, consider Checkout's terms-of-service
+  consent checkbox (`consent_collection`).
 - [x] North America only (US, Canada, Mexico) in the Cloudflare Worker, as on Setups.Bike, until
   GDPR is covered.
 - [ ] Before charging real money: consider a lawyer's or template service's pass over the Terms,

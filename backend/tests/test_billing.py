@@ -29,6 +29,8 @@ class FakeStripe:
         self.portals: list[tuple[str, str]] = []
         self.subscriptions: dict[str, dict] = {}
         self.fail = False
+        # Pro welcome emails sent (filled by the fixture).
+        self.welcomes: list[tuple] = []
 
     def price_id(self, lookup_key):
         return self.prices.get(lookup_key)
@@ -64,7 +66,12 @@ class FakeStripe:
                 "data": [
                     {
                         "current_period_end": RENEWS,
-                        "price": {"id": "price_x", "recurring": {"interval": interval}},
+                        "price": {
+                            "id": "price_x",
+                            "recurring": {"interval": interval},
+                            "unit_amount": 2400 if interval == "year" else 299,
+                            "currency": "usd",
+                        },
                     }
                 ]
             },
@@ -81,6 +88,9 @@ def fake(monkeypatch):
     monkeypatch.setattr(settings, "app_url", "https://pumpmap.test/")
     api = FakeStripe()
     monkeypatch.setattr("app.routers.billing.get_stripe", lambda: api)
+    monkeypatch.setattr(
+        "app.routers.billing.send_pro_welcome", lambda *details: api.welcomes.append(details)
+    )
     return api
 
 
@@ -391,3 +401,80 @@ def test_webhook_needs_no_sign_in_but_still_the_origin_secret(client, fake, monk
     assert client.post("/api/billing/webhook", content=body, headers=headers).status_code == 403
     headers["X-Origin-Verify"] = "edge-secret"
     assert client.post("/api/billing/webhook", content=body, headers=headers).status_code == 200
+
+
+# --- The Pro welcome (auto-renewal acknowledgment) -------------------------------------------
+
+
+def test_a_completed_checkout_sends_the_welcome_once(client, signed_in, fake):
+    signed_in()
+    fake.add_subscription(interval="year")
+    checkout = checkout_completed(user_row().id)
+    assert send(client, checkout).status_code == 200
+    assert send(client, checkout).json() == {"duplicate": "evt_1"}  # Stripe retrying
+
+    [(email, interval, cents, currency, renews_at)] = fake.welcomes
+    assert (email, interval, cents, currency) == ("lifter@example.com", "year", 2400, "usd")
+    assert int(renews_at.timestamp()) == RENEWS
+
+
+def test_other_subscription_events_send_no_welcome(client, signed_in, fake):
+    signed_in()
+    fake.add_subscription(customer="cus_1")
+    set_user(stripe_customer_id="cus_1")
+    sub = {"id": "sub_1", "customer": "cus_1"}
+    send(client, event("customer.subscription.created", sub, "evt_a"))
+    send(client, event("customer.subscription.updated", sub, "evt_b"))
+    assert user_row().plan == "pro"
+    assert fake.welcomes == []
+
+
+def test_no_welcome_for_a_comped_account(client, signed_in, fake):
+    signed_in()
+    set_user(plan="pro", plan_source="comp", plan_status="active")
+    fake.add_subscription()
+    send(client, checkout_completed(user_row().id))
+    assert fake.welcomes == []
+
+
+def test_a_failed_welcome_still_turns_pro_on(client, signed_in, fake, monkeypatch):
+    def broken(*details):
+        raise RuntimeError("Resend is down")
+
+    monkeypatch.setattr("app.routers.billing.send_pro_welcome", broken)
+    signed_in()
+    fake.add_subscription()
+    res = send(client, checkout_completed(user_row().id))
+    assert res.status_code == 200
+    assert user_row().plan == "pro"
+
+
+def test_the_welcome_states_the_renewal_terms_and_how_to_cancel(monkeypatch):
+    from datetime import UTC, datetime
+
+    from app.email import money, pro_welcome_email
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "app_url", "https://pumpmap.test/")
+    monkeypatch.setattr(settings, "billing_email_from", "PumpMap <billing@send.pumpmap.test>")
+    renews = datetime(2027, 12, 3, tzinfo=UTC)
+    msg = pro_welcome_email("lifter@example.com", "year", 2400, "usd", renews)
+    text = msg["text"]
+    assert msg["from"] == "PumpMap <billing@send.pumpmap.test>"
+    assert msg["to"] == ["lifter@example.com"] and "reply_to" not in msg
+    assert "renews automatically every year at $24 until you cancel" in text
+    assert "no minimum term" in text
+    assert "next renewal is on December 3, 2027" in text
+    assert "Settings > Manage subscription" in text
+    assert "https://pumpmap.test/settings" in text
+    assert "https://pumpmap.test/legal/refunds/" in text
+
+    monthly = pro_welcome_email("lifter@example.com", "month", 299, "usd", None)["text"]
+    assert "every month at $2.99 until you cancel" in monthly
+    assert "next renewal" not in monthly
+
+    assert (money(2400, "usd"), money(299, "usd"), money(2400, "cad")) == (
+        "$24",
+        "$2.99",
+        "24.00 CAD",
+    )

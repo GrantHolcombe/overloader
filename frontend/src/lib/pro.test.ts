@@ -25,8 +25,10 @@ describe("prices", () => {
 
   it("disclose auto-renewal and how to cancel next to Subscribe", () => {
     const note = renewalNote("year");
-    expect(note).toContain("Renews automatically at $24/year until you cancel");
-    expect(note).toContain("Manage subscription");
+    expect(note).toContain("Renews automatically every year at $24 until you cancel.");
+    expect(note).toContain("No minimum term.");
+    expect(note).toContain("Settings > Manage subscription");
+    expect(renewalNote("month")).toContain("every month at $2.99 until you cancel");
   });
 });
 

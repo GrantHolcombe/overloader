@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import DB, CurrentUser
 from app.config import get_settings
+from app.email import send_pro_welcome
 from app.models import StripeEvent, User
 from app.stripe_api import StripeApi, get_stripe
 
@@ -147,7 +148,11 @@ def _stamp(seconds: int | None) -> datetime | None:
     return datetime.fromtimestamp(seconds, UTC) if seconds else None
 
 
-def sync_subscription(api: StripeApi, db: Session, subscription_id: str, hint: str | None):
+def sync_subscription(
+    api: StripeApi, db: Session, subscription_id: str, hint: str | None
+) -> tuple[User, dict] | None:
+    """Brings the user's plan in step with the subscription. Returns the user and subscription
+    when it changed them, None when it left everything alone."""
     sub = api.subscription(subscription_id)
     customer = sub["customer"] if isinstance(sub["customer"], str) else sub["customer"]["id"]
 
@@ -185,6 +190,28 @@ def sync_subscription(api: StripeApi, db: Session, subscription_id: str, hint: s
     user.stripe_customer_id = customer
     user.stripe_subscription_id = sub["id"]
     log.info("user %s -> %s (%s)", user.id, user.plan, sub["status"])
+    return user, sub
+
+
+def welcome_details(user: User, sub: dict) -> tuple:
+    """What the Pro welcome email needs, read before the session closes."""
+    price = _first_item(sub).get("price") or {}
+    return (
+        user.email,
+        user.plan_interval,
+        price.get("unit_amount"),
+        price.get("currency"),
+        user.plan_renews_at,
+    )
+
+
+def send_welcome(details: tuple) -> None:
+    """The Pro welcome. A failure is logged, never raised: the plan change is already saved,
+    and a webhook retry wouldn't resend it (the event is recorded as handled)."""
+    try:
+        send_pro_welcome(*details)
+    except Exception:
+        log.exception("couldn't send the Pro welcome email")
 
 
 @router.post("/webhook", include_in_schema=False)
@@ -225,15 +252,23 @@ def handle_event(event: dict, db: Session) -> dict:
             db.rollback()
             return {"duplicate": event["id"]}
         subscription_id = subscription_id_from(event)
+        welcome = None
         if subscription_id:
             hint = None
-            if event["type"] == "checkout.session.completed":
+            completed = event["type"] == "checkout.session.completed"
+            if completed:
                 hint = event["data"]["object"].get("client_reference_id")
-            sync_subscription(get_stripe(), db, subscription_id, hint)
+            synced = sync_subscription(get_stripe(), db, subscription_id, hint)
+            # A new subscriber gets the acknowledgment with the renewal terms and how to
+            # cancel, once: only for the completed checkout, and a repeat is a duplicate.
+            if completed and synced and synced[0].plan == "pro":
+                welcome = welcome_details(*synced)
         db.commit()
     except Exception:
         db.rollback()
         log.exception("webhook failed, Stripe will retry: %s %s", event["type"], event["id"])
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Processing failed") from None
     log.info("handled %s %s", event["type"], event["id"])
+    if welcome:
+        send_welcome(welcome)
     return {"received": True}

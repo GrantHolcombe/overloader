@@ -62,10 +62,10 @@ async function subscribe() {
         </div>
 
         <div>
+          <p class="renews" data-testid="renewal-terms">{{ renewalNote(interval) }}</p>
           <button type="button" class="btn btn-primary btn-block" :disabled="busy" @click="subscribe">
             {{ busy ? "Opening checkout…" : `Subscribe, ${price(interval)}` }}
           </button>
-          <p class="muted small renews">{{ renewalNote(interval) }}</p>
           <p class="muted small">
             Payment is handled by Stripe. See the <a :href="LEGAL.terms">Terms</a> and
             <a :href="LEGAL.refunds">Refunds and cancellation</a>.
@@ -102,7 +102,13 @@ async function subscribe() {
 .small {
   font-size: 0.85rem;
 }
+/* The auto-renewal terms: full-strength text right above Subscribe, not fine print. */
 .renews {
-  margin-bottom: 4px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 0.95rem;
 }
 </style>

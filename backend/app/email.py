@@ -1,6 +1,8 @@
-"""Sends sign-in codes through Resend, or prints them in dev when no key is set."""
+"""Emails through Resend: sign-in codes and the Pro welcome. In dev without a key, they're
+printed instead (codes are also written for the Playwright tests)."""
 
 import logging
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -33,28 +35,93 @@ def code_email(email: str, code: str, minutes: int) -> dict:
     }
 
 
-def send_code(email: str, code: str, minutes: int) -> None:
+def money(cents: int, currency: str) -> str:
+    """$24, $2.99, or 24.00 CAD for anything but US dollars."""
+    whole = cents % 100 == 0
+    if currency.lower() == "usd":
+        return f"${cents // 100}" if whole else f"${cents / 100:.2f}"
+    return f"{cents / 100:.2f} {currency.upper()}"
+
+
+def pro_welcome_email(
+    email: str,
+    interval: str,
+    cents: int | None,
+    currency: str | None,
+    renews_at: datetime | None,
+) -> dict:
+    """The acknowledgment after someone subscribes: what they bought, that it renews
+    automatically, and how to cancel (California's automatic renewal law asks for one the buyer
+    can keep). Sent once, for checkout.session.completed. The amount is Stripe's, so it's what
+    will actually be charged."""
+    settings = get_settings()
+    app_url = settings.app_url.rstrip("/")
+    period = "year" if interval == "year" else "month"
+    charge = f" at {money(cents, currency or 'usd')}" if cents is not None else ""
+    renew = ""
+    if renews_at:
+        renew = f" Your next renewal is on {renews_at:%B} {renews_at.day}, {renews_at:%Y}."
+    return {
+        "from": settings.billing_email_from,
+        "to": [email],
+        "subject": "You're on PumpMap Pro",
+        "text": (
+            "Thanks for going Pro. It's on now, on every device you sign in on.\n\n"
+            f"Your plan: PumpMap Pro, billed every {period}. It renews automatically every "
+            f"{period}{charge} until you cancel. There's no minimum term.{renew}\n\n"
+            "To cancel: in PumpMap, open Settings > Manage subscription and cancel. You keep "
+            "Pro until the end of the period you've paid for, and you won't be charged again. "
+            f"Settings: {app_url}/settings\n\n"
+            f"Refunds and cancellation: {app_url}/legal/refunds/\n"
+            "Receipts for each payment come from Stripe.\n\n"
+            f"Questions? Write to {settings.support_email}.\n"
+        ),
+    }
+
+
+def _deliver(payload: dict, dev_note: str) -> None:
+    """Sends through Resend; in dev without a key, prints `dev_note` instead."""
     settings = get_settings()
     if not settings.resend_api_key:
         if settings.env == "dev":
-            # Dev only: the code is a credential, so production never logs it.
-            print(f"\n  DEV sign-in code for {email}: {code}\n", flush=True)
-            if settings.dev_code_dir:
-                # For the Playwright tests (see config.dev_code_dir).
-                folder = Path(settings.dev_code_dir)
-                folder.mkdir(parents=True, exist_ok=True)
-                (folder / f"{email}.txt").write_text(code)
+            print(f"\n  DEV email: {dev_note}\n", flush=True)
             return
         raise EmailError("RESEND_API_KEY is not set")
-
     res = httpx.post(
         "https://api.resend.com/emails",
         headers={
             "Authorization": f"Bearer {settings.resend_api_key}",
             "User-Agent": "pumpmap/0.1",
         },
-        json=code_email(email, code, minutes),
+        json=payload,
         timeout=10,
     )
     if res.status_code >= 300:
         raise EmailError(f"Resend {res.status_code} {res.text[:200]}")
+
+
+def send_pro_welcome(
+    email: str,
+    interval: str,
+    cents: int | None,
+    currency: str | None,
+    renews_at: datetime | None,
+) -> None:
+    _deliver(
+        pro_welcome_email(email, interval, cents, currency, renews_at),
+        f"Pro welcome to {email} ({interval})",
+    )
+
+
+def send_code(email: str, code: str, minutes: int) -> None:
+    settings = get_settings()
+    if not settings.resend_api_key and settings.env == "dev":
+        # Dev only: the code is a credential, so production never logs it.
+        print(f"\n  DEV sign-in code for {email}: {code}\n", flush=True)
+        if settings.dev_code_dir:
+            # For the Playwright tests (see config.dev_code_dir).
+            folder = Path(settings.dev_code_dir)
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{email}.txt").write_text(code)
+        return
+    _deliver(code_email(email, code, minutes), "sign-in code")

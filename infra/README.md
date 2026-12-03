@@ -196,6 +196,7 @@ CloudFormation → `pumpmap-api` → **Update** → *Replace existing template* 
 | OriginSecret | from `new_secret.py` (step 10) |
 | ResendApiKey | the key from step 9 |
 | SigninEmailFrom | `PumpMap <signin@send.pumpmap.app>` |
+| BillingEmailFrom | leave the default, `PumpMap <billing@send.pumpmap.app>` |
 | ClientIpHeader | `x-client-ip` (the Worker sets it) |
 | DatabaseUrl, JwtSecret | leave as they are |
 
