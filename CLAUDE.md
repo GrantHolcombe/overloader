@@ -30,7 +30,10 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
 - **Plans** (migration 0012): `app_user.plan` is free or pro; `plan_source` is `stripe` or
   `comp`. Comp someone (Grant's own account, testers) with `python -m app.comp add <email>` in
   `backend/`, against prod the same way as the beta script. The Stripe webhook never changes a
-  comped account.
+  comped account. Billing routes are `backend/app/routers/billing.py` (Checkout, portal,
+  webhook); Stripe calls go only through `app/stripe_api.py`, which tests replace with a fake.
+  Off unless `STRIPE_SECRET_KEY` is set, and only for `BILLING_ENABLED_FOR` ("all" or emails);
+  production values are api-stack parameters (infra/README.md step 14).
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `pumpmap_app` (migration 0004, renamed in 0009), never the

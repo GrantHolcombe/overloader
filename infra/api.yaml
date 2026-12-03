@@ -49,6 +49,26 @@ Parameters:
     Description: >-
       Header holding the user's IP (for the sign-in rate limit). The pumpmap-edge Worker sets
       x-client-ip from Cloudflare's CF-Connecting-IP; trust it only with OriginSecret set.
+  StripeSecretKey:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: >-
+      Stripe secret key (sk_test_ for the sandbox, sk_live_ at launch). Empty means billing is
+      off: Go Pro is hidden and checkout answers 503.
+  StripeWebhookSecret:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: >-
+      Signing secret (whsec_) of the Stripe webhook endpoint https://pumpmap.app/api/billing/webhook,
+      from the same Stripe mode as StripeSecretKey.
+  BillingEnabledFor:
+    Type: String
+    Default: ""
+    Description: >-
+      Who can buy Pro: "all", or comma-separated email addresses (for testing in production
+      before launch). Empty means nobody.
   MemorySize:
     Type: Number
     Default: 512
@@ -108,6 +128,9 @@ Resources:
           CORS_ORIGINS: !Ref CorsOrigins
           ORIGIN_SECRET: !Ref OriginSecret
           CLIENT_IP_HEADER: !Ref ClientIpHeader
+          STRIPE_SECRET_KEY: !Ref StripeSecretKey
+          STRIPE_WEBHOOK_SECRET: !Ref StripeWebhookSecret
+          BILLING_ENABLED_FOR: !Ref BillingEnabledFor
 
   FunctionUrl:
     Type: AWS::Lambda::Url

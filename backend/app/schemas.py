@@ -11,8 +11,11 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    computed_field,
     model_validator,
 )
+
+from app.config import get_settings
 
 Unit = Literal["lb", "kg"]
 LogMode = Literal["quick", "sets"]
@@ -36,6 +39,20 @@ class UserOut(BaseModel):
     rest_seconds: int = 120
     beta: bool = False
     experiments: dict[str, str] = {}
+    # Free or Pro, and where Pro comes from (stripe or comp). The rest mirrors the Stripe
+    # subscription as of the last webhook, for Settings to show.
+    plan: Literal["free", "pro"] = "free"
+    plan_source: Literal["stripe", "comp"] | None = None
+    plan_status: str | None = None
+    plan_interval: Literal["month", "year"] | None = None
+    plan_renews_at: datetime | None = None
+    plan_cancel_at_period_end: bool = False
+
+    @computed_field
+    @property
+    def billing_enabled(self) -> bool:
+        """Whether this account can buy Pro yet (Stripe set up and the rollout switch on)."""
+        return get_settings().billing_enabled(self.email)
 
 
 class TokenOut(BaseModel):
