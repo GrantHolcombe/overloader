@@ -29,8 +29,28 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="The PumpMap logo: a barbell between two arrows pointing up." />
     <meta name="twitter:card" content="summary_large_image" />
+    <!-- The landing page (#landing, from pages/landing.html) is for signed-out visitors at /.
+         Everyone else gets the app, decided here before the first paint so neither flashes.
+         App.vue keeps the class right as you move around (src/lib/landing.ts). -->
+    <script>
+      (function () {
+        var inApp = location.pathname !== "/";
+        try {
+          var saved = JSON.parse(localStorage.getItem("pumpmap.session") || "null");
+          if (saved && saved.token) inApp = true;
+        } catch (e) {}
+        if (inApp) document.documentElement.classList.add("in-app");
+      })();
+    </script>
+    <style>
+      html.in-app #landing,
+      html:not(.in-app) #app {
+        display: none;
+      }
+    </style>
   </head>
   <body>
+    <!--landing-->
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -99,6 +99,8 @@ async function verify() {
       </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
+    <!-- The landing page (signed out at /), for anyone who came straight here. -->
+    <p v-if="step === 'email'" class="about"><RouterLink to="/">What's PumpMap?</RouterLink></p>
 
     <form v-else ref="codeForm" class="card stack" @submit.prevent="verify">
       <p>
@@ -170,6 +172,16 @@ async function verify() {
 .small {
   font-size: 0.9rem;
   margin: 0;
+}
+.about {
+  text-align: center;
+  margin: 16px 0 0;
+}
+.about a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-muted);
 }
 .row {
   display: flex;

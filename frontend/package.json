@@ -14,7 +14,8 @@
     "typecheck": "vue-tsc --noEmit",
     "icons": "pwa-assets-generator",
     "og-image": "node branding/make-og-image.mjs",
-    "nav:diagram": "node scripts/nav-diagram.ts"
+    "nav:diagram": "node scripts/nav-diagram.ts",
+    "landing:shots": "playwright test -c playwright.shots.config.ts"
   },
   "dependencies": {
     "chart.js": "^4.6.2",

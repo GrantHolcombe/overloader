@@ -11,7 +11,9 @@ import {
   checkValues,
   fill,
   PagesError,
+  renderLanding,
   renderPages,
+  siteFromDisk,
   sitemap,
   tokensFrom,
   type Section,
@@ -115,6 +117,43 @@ describe("the pages", () => {
     expect(t).toContain("--accent: #ff7a1a");
     expect(t).toContain("@media (prefers-color-scheme: light)");
     expect(() => tokensFrom("body {}")).toThrow(PagesError);
+  });
+});
+
+describe("the landing page", () => {
+  const pages = pagesOf('<h1>A</h1><h2 id="y">Y</h2>');
+
+  it("is filled and checked like the pages: values, an h1, ids and links", () => {
+    expect(renderLanding('<h1 id="p">{{appName}}</h1><a href="/help/a/#y">A</a>', values, pages, [section])).toBe(
+      '<h1 id="p">PumpMap</h1><a href="/help/a/#y">A</a>',
+    );
+    expect(() => renderLanding("<p>No heading</p>", values, pages, [section])).toThrow(/needs an <h1>/);
+    expect(() => renderLanding("<h1>{{nope}}</h1>", values, pages, [section])).toThrow(/landing.html uses/);
+    expect(() => renderLanding('<h1>A</h1><h2>No id</h2>', values, pages, [section])).toThrow(/needs an id/);
+    expect(() => renderLanding('<h1>A</h1><a href="/help/c/">gone</a>', values, pages, [section])).toThrow(/isn't a page/);
+    expect(() => renderLanding('<h1>A</h1><a href="/help/a/#z">gone</a>', values, pages, [section])).toThrow(/has no id "z"/);
+  });
+
+  it("as written: links to app screens move within the app, and its images exist", () => {
+    const repo = (file: string) => fs.readFileSync(path.join(frontend, "..", file), "utf8");
+    const plans = planValues(prices);
+    const { landing } = siteFromDisk(frontend, {
+      siteUrl: "https://pumpmap.app",
+      ...codeValues(summary, rest),
+      ...plans,
+      ...serverValues(repo, plans.freeCustomExercises!),
+    });
+    expect(landing).toMatch(/^<!--[\s\S]*?-->\s*<div id="landing"/);
+    const signinLinks = [...landing.matchAll(/<a\b[^>]*href="\/signin"[^>]*>/g)].map((m) => m[0]);
+    expect(signinLinks.length).toBeGreaterThan(0);
+    for (const tag of signinLinks) expect(tag).toContain("data-app-link");
+    const images = [...landing.matchAll(/src(?:set)?="(\/landing\/[^"]+)"/g)].map((m) => m[1]!);
+    expect(images.length).toBeGreaterThan(0);
+    for (const src of images) expect(fs.existsSync(path.join(frontend, "public", src)), src).toBe(true);
+    // Every image has alt text (the logo's is empty on purpose: the name is right beside it).
+    const tags = [...landing.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    expect(tags.length).toBeGreaterThan(0);
+    for (const tag of tags) expect(tag).toMatch(/\balt="/);
   });
 });
 
