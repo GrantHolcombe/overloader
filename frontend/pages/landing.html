@@ -5,7 +5,8 @@
      other pages. Wired by App.vue through src/lib/landing.ts: links marked data-app-link go to an
      app screen without a reload, the [data-install] button installs (hidden where that doesn't
      work), and the hero's slideshow ([data-slides]) cycles its screens. Without a script the first
-     screen shows. Screenshots: public/landing/, made by `npm run landing:shots`. -->
+     screen shows, and its buttons keep their space but stay invisible (no layout shift when they
+     appear). Screenshots: public/landing/, made by `npm run landing:shots`. -->
 <div id="landing" class="landing">
   <header class="landing-top">
     <div class="landing-wrap">
@@ -65,7 +66,7 @@
               </figcaption>
             </figure>
           </div>
-          <div class="landing-picker" role="group" aria-label="Show a screen" hidden>
+          <div class="landing-picker" role="group" aria-label="Show a screen">
             <button type="button" data-slide-to="0" aria-controls="slide-last-time" aria-pressed="true">Last time</button>
             <button type="button" data-slide-to="1" aria-controls="slide-your-week" aria-pressed="false">Your week</button>
           </div>

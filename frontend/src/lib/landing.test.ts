@@ -79,7 +79,7 @@ describe("startSlideshow", () => {
     document.body.innerHTML = `<div id="landing"><div data-slides>
       <figure data-slide class="is-active">A</figure>
       <figure data-slide>B</figure>
-      <div role="group" hidden>
+      <div role="group">
         <button data-slide-to="0" aria-pressed="true">A</button>
         <button data-slide-to="1" aria-pressed="false">B</button>
       </div>
@@ -93,7 +93,7 @@ describe("startSlideshow", () => {
 
   it("shows its buttons and takes turns, wrapping round", () => {
     const { active, pressed } = setup();
-    expect(document.querySelector<HTMLElement>("[role=group]")!.hidden).toBe(false);
+    expect(document.querySelector("[role=group]")!.classList.contains("is-ready")).toBe(true);
     expect(active()).toBe(0);
     vi.advanceTimersByTime(SLIDE_MS);
     expect(active()).toBe(1);

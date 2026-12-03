@@ -16,7 +16,8 @@ export const SLIDE_MS = 3000;
 
 /**
  * The hero slideshow ([data-slides]): its screens ([data-slide]) take turns every SLIDE_MS, and
- * the buttons under it ([data-slide-to], hidden until this runs) pick one. It holds still while
+ * the buttons under it ([data-slide-to]) pick one. They take their space from the first paint but
+ * stay invisible until this marks them ready, so nothing moves when they appear. It holds still while
  * the pointer or keyboard focus is on it, and never moves by itself with reduced motion; picking
  * a screen restarts the wait. Returns a cleanup.
  */
@@ -30,7 +31,7 @@ export function startSlideshow(
   const buttons = [...show.querySelectorAll<HTMLButtonElement>("[data-slide-to]")];
   const picker = show.querySelector<HTMLElement>("[role=group]");
   if (slides.length < 2) return () => {};
-  if (picker) picker.hidden = false;
+  picker?.classList.add("is-ready");
 
   let current = Math.max(0, slides.findIndex((s) => s.classList.contains("is-active")));
   const go = (index: number) => {

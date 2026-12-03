@@ -458,6 +458,11 @@ a:focus-visible {
   gap: 8px;
   margin-top: 16px;
 }
+/* Invisible (and out of reach) until the script makes the buttons work, but already taking
+   their space, so the hero doesn't move when they appear. */
+.landing-picker:not(.is-ready) {
+  visibility: hidden;
+}
 .landing-picker button {
   min-height: 44px;
   padding: 0 18px;

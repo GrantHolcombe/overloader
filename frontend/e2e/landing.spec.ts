@@ -53,6 +53,27 @@ test("the hero's slideshow takes turns, and its buttons pick a screen", async ({
   await expect(week).toBeHidden();
 });
 
+test("the slideshow's buttons don't move the page when they appear", async ({ page }) => {
+  // Wide enough for the side-by-side hero, where a taller right column would push the pitch down.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const measure = async () => ({
+    pitch: (await page.getByRole("heading", pitch).boundingBox())!.y,
+    getStarted: (await page.getByRole("link", { name: "Get started" }).nth(1).boundingBox())!.y,
+    features: (await page.getByRole("heading", { name: "Built for the gym floor" }).boundingBox())!.y,
+  });
+
+  await page.goto("/");
+  const picker = page.getByRole("group", { name: "Show a screen" });
+  await expect(page.getByRole("button", { name: "Your week" })).toBeVisible();
+  const ready = await measure();
+
+  // Before the script marks them ready (as at first paint), the buttons hold their space but
+  // can't be seen or used. (Blocking the script here would also drop the dev server's CSS.)
+  await picker.evaluate((el) => el.classList.remove("is-ready"));
+  await expect(page.getByRole("button", { name: "Your week" })).toBeHidden();
+  expect(await measure()).toEqual(ready);
+});
+
 test("with reduced motion, the slideshow only moves when asked", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();
