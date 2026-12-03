@@ -100,13 +100,16 @@ def test_rest_interval(client, signed_in):
     assert client.get("/api/me", headers=headers).json()["rest_seconds"] == 90
 
 
-def test_code_email_replies_go_to_support():
+def test_code_email_has_no_reply_to_but_names_support():
+    """No Reply-To on code emails (it looked like the trigger for Gmail's Updates tab, which
+    doesn't notify); the support address is still in the text."""
     from app.email import code_email
 
     msg = code_email("lifter@example.com", "123456", 10)
-    assert msg["reply_to"] == "support@pumpmap.app"
+    assert "reply_to" not in msg
     assert msg["to"] == ["lifter@example.com"]
     assert "123456" in msg["subject"] and "support@pumpmap.app" in msg["text"]
+    assert "Reply to this email" not in msg["text"]
 
 
 def test_dev_code_file_only_in_dev(tmp_path, monkeypatch):

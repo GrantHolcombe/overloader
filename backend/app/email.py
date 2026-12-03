@@ -15,19 +15,20 @@ class EmailError(Exception):
 
 
 def code_email(email: str, code: str, minutes: int) -> dict:
-    """The Resend payload for a sign-in code. Replies go to the support address."""
+    """The Resend payload for a sign-in code. No Reply-To (Grant, 2026-12-03): after it was added,
+    Gmail started filing codes under Updates, which doesn't notify, so iOS couldn't offer the code
+    above the keyboard. Testing whether it's the cause; the support address stays in the text."""
     settings = get_settings()
     return {
         "from": settings.signin_email_from,
         "to": [email],
-        "reply_to": settings.support_email,
         "subject": f"{code} is your PumpMap sign-in code",
         "text": (
             f"Your PumpMap sign-in code is {code}\n\n"
             f"Enter it on the sign-in screen within {minutes} minutes. It works once.\n\n"
             "If you didn't ask to sign in, you can ignore this email; "
             "nobody can get in without the code.\n\n"
-            f"Questions or problems? Reply to this email or write to {settings.support_email}.\n"
+            f"Questions or problems? Write to {settings.support_email}.\n"
         ),
     }
 
