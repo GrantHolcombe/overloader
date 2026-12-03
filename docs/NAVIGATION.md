@@ -46,6 +46,7 @@ exercise's Back returned to the chart and the two looped (see `HUMAN_IN_THE_LOOP
 | Routine editor | `/routines/:id` | `RoutineEditView.vue` | Routines (default Routines) |
 | Week summary | `/summary` | `SummaryView.vue` | Home (default Home) |
 | Settings | `/settings` | `SettingsView.vue` | Home (default Home) |
+| Go Pro | `/pro` | `ProView.vue` | Settings, Home, Routines, Week summary, Workout, Progress chart (default Settings) |
 
 ```mermaid
 flowchart TD
@@ -58,6 +59,7 @@ flowchart TD
   routine_editor["Routine editor<br/>/routines/:id"]
   week_summary["Week summary<br/>/summary"]
   settings["Settings<br/>/settings"]
+  go_pro["Go Pro<br/>/pro"]
   sign_in --> home
   home --> workout
   home --> exercise
@@ -74,6 +76,8 @@ flowchart TD
   routines --> routine_editor
   routine_editor --> routines
   settings --> sign_in
+  settings --> go_pro
+  go_pro --> settings
   exercise -. Back .-> home
   exercise -. Back .-> workout
   progress_chart -. Back .-> exercise
@@ -83,6 +87,12 @@ flowchart TD
   routine_editor -. Back .-> routines
   week_summary -. Back .-> home
   settings -. Back .-> home
+  go_pro -. Back .-> settings
+  go_pro -. Back .-> home
+  go_pro -. Back .-> routines
+  go_pro -. Back .-> week_summary
+  go_pro -. Back .-> workout
+  go_pro -. Back .-> progress_chart
 ```
 
 <!-- nav:end -->

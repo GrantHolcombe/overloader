@@ -6,6 +6,8 @@ import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
 import GroupWorkoutDialog from "../components/GroupWorkoutDialog.vue";
 import { track } from "../lib/loading";
 import { api, type Exercise, type ExerciseFields, type RecentExercise, type Workout } from "../lib/api";
+import { askPro, hasPro, needsPro } from "../lib/pro";
+import { session } from "../lib/session";
 import { byExercise, splitDay } from "../lib/workout";
 import {
   dayRange,
@@ -21,6 +23,7 @@ import {
 
 const router = useRouter();
 const route = useRoute();
+const pro = computed(() => hasPro(session.user));
 // The filter chip that shows only your own exercises (not an equipment type).
 const CUSTOM = "Custom";
 
@@ -156,7 +159,10 @@ async function create(fields: ExerciseFields) {
     creating.value = false;
     router.push(`/exercise/${exercise.id}`);
   } catch (e) {
-    formError.value = (e as Error).message;
+    if (needsPro(e)) {
+      creating.value = false;
+      askPro("Unlimited custom exercises");
+    } else formError.value = (e as Error).message;
   } finally {
     saving.value = false;
   }
@@ -220,7 +226,10 @@ function toggleEquipment(type: string) {
       <div class="section-head">
         <h2>{{ viewDay ? formatDay(viewDay) : "Recent" }}</h2>
         <span v-if="!viewDay" class="links">
-          <RouterLink to="/summary" class="btn btn-ghost link">This week</RouterLink>
+          <RouterLink v-if="pro" to="/summary" class="btn btn-ghost link">This week</RouterLink>
+          <button v-else type="button" class="btn btn-ghost link" @click="askPro('The weekly training summary')">
+            This week
+          </button>
           <button type="button" class="btn btn-ghost link" @click="openDay(today())">View a day</button>
         </span>
         <span v-else class="links">

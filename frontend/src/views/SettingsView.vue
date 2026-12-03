@@ -1,19 +1,69 @@
 <script setup lang="ts">
 import BackButton from "../components/BackButton.vue";
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import BetaSettings from "../components/BetaSettings.vue";
 import InstallHelpDialog from "../components/InstallHelpDialog.vue";
 import Stepper from "../components/Stepper.vue";
 import { installOption, promptInstall } from "../lib/install";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
 import { clearRest, formatClock, MAX_REST, MIN_REST, REST_PRESETS, restSecondsFor } from "../lib/rest";
+import { planSummary, showsPlan } from "../lib/pro";
 import { session, setUser, signOut, type LogMode } from "../lib/session";
 
 const SUPPORT_EMAIL = "support@pumpmap.app";
 const router = useRouter();
+const route = useRoute();
 const error = ref("");
+
+// Plan: what you're on, Go Pro, or Stripe's billing portal to manage it.
+const plan = computed(() => (showsPlan(session.user) ? planSummary(session.user!) : null));
+const canGoPro = computed(() => session.user?.billing_enabled === true && session.user.plan !== "pro");
+const hasBilling = computed(() => session.user?.plan_source === "stripe");
+const planNotice = ref("");
+const planError = ref("");
+const openingPortal = ref(false);
+
+async function manageSubscription() {
+  openingPortal.value = true;
+  planError.value = "";
+  try {
+    location.assign((await api.portal()).url);
+  } catch (e) {
+    planError.value = (e as Error).message;
+    openingPortal.value = false;
+  }
+}
+
+// Back from Stripe Checkout. The webhook switches the plan on, usually within a few seconds,
+// so check a few times before saying it's on its way.
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function finishCheckout() {
+  planNotice.value = "Finishing your upgrade…";
+  for (let i = 0; i < 8; i++) {
+    try {
+      const user = await api.me();
+      setUser(user);
+      if (user.plan === "pro") {
+        planNotice.value = "Welcome to Pro. Thanks for supporting PumpMap.";
+        return;
+      }
+    } catch {
+      // Keep trying; the message below covers it.
+    }
+    await wait(1500);
+  }
+  planNotice.value = "Payment received. Pro switches on within a minute; reopen Settings to check.";
+}
+
+onMounted(() => {
+  const checkout = route.query.checkout;
+  if (!checkout) return;
+  router.replace({ query: {} });
+  if (checkout === "success") finishCheckout();
+  else planNotice.value = "Checkout cancelled. Nothing was charged.";
+});
 
 async function chooseUnit(unit: Unit) {
   error.value = "";
@@ -85,6 +135,29 @@ function leave() {
     </header>
 
     <section class="stack">
+      <div v-if="plan" class="plan">
+        <span class="label section-title">Plan</span>
+        <div class="card">
+          <strong>{{ plan.title }}</strong>
+          <p class="small" :class="plan.warn ? 'warn' : 'muted'">{{ plan.detail }}</p>
+        </div>
+        <p v-if="planNotice" class="notice" role="status">{{ planNotice }}</p>
+        <RouterLink v-if="canGoPro" to="/pro" class="btn btn-primary btn-block">Go Pro</RouterLink>
+        <button
+          v-if="hasBilling"
+          type="button"
+          class="btn btn-block"
+          :disabled="openingPortal"
+          @click="manageSubscription"
+        >
+          {{ openingPortal ? "Opening…" : "Manage subscription" }}
+        </button>
+        <p v-if="hasBilling" class="muted small">
+          Change monthly or yearly, update your card, cancel, or get receipts (Stripe).
+        </p>
+        <p v-if="planError" class="error" role="alert">{{ planError }}</p>
+      </div>
+
       <div>
         <span class="label section-title" id="unit-label">Weight unit</span>
         <div class="segmented" role="group" aria-labelledby="unit-label">
@@ -175,8 +248,19 @@ function leave() {
   font-size: 0.9rem;
 }
 /* Every section in Settings is titled like the switch rows ("Log per set by default"). */
-.help .btn + .btn {
+.help .btn + .btn,
+.plan > * + * {
   margin-top: 8px;
+}
+.plan .card p {
+  margin: 4px 0 0;
+}
+.warn {
+  color: var(--danger);
+}
+.notice {
+  margin: 8px 0 0;
+  color: var(--success);
 }
 .section-title {
   font-size: 1rem;

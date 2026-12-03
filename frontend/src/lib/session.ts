@@ -14,6 +14,19 @@ export interface User {
   /** Beta testers see Settings > Beta (lib/experiments.ts). */
   beta?: boolean;
   experiments?: Record<string, string>;
+  /** Free or Pro (lib/pro.ts). Missing on sessions saved before billing. */
+  plan?: "free" | "pro";
+  plan_source?: "stripe" | "comp" | null;
+  plan_status?: string | null;
+  plan_interval?: "month" | "year" | null;
+  plan_renews_at?: string | null;
+  plan_cancel_at_period_end?: boolean;
+  /** Pro features on: a Pro plan, or billing not switched on for this account yet. */
+  pro?: boolean;
+  /** Custom exercises this account can add and edit; null means no limit. */
+  custom_exercise_limit?: number | null;
+  /** This account can buy Pro (Stripe set up and the rollout switch on). */
+  billing_enabled?: boolean;
 }
 
 const KEY = "pumpmap.session";

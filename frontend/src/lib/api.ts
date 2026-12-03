@@ -170,6 +170,12 @@ export const api = {
   updateRoutine: (id: number, body: { name?: string; exercise_ids?: number[] }) =>
     request<Routine>(`/api/routines/${id}`, { method: "PATCH", body }),
   deleteRoutine: (id: number) => request<void>(`/api/routines/${id}`, { method: "DELETE" }),
+
+  /** A Stripe Checkout page for Pro; the app sends the browser there. */
+  checkout: (interval: "month" | "year") =>
+    request<{ url: string }>("/api/billing/checkout", { method: "POST", body: { interval } }),
+  /** Stripe's billing portal: change plan, card, cancel, invoices. */
+  portal: () => request<{ url: string }>("/api/billing/portal", { method: "POST" }),
 };
 
 /** Sends one queued entry for the outbox, reporting failures instead of throwing. */
