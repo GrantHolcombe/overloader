@@ -41,7 +41,7 @@ test("the hero's slideshow takes turns, and its buttons pick a screen", async ({
   await expect(page.getByRole("button", { name: "Last time" })).toHaveAttribute("aria-pressed", "true");
 
   // On its own, after a few seconds.
-  await page.clock.runFor(6500);
+  await page.clock.runFor(3500);
   await expect(week).toBeVisible();
   await expect(log).toBeHidden();
   await expect(page.getByRole("button", { name: "Your week" })).toHaveAttribute("aria-pressed", "true");

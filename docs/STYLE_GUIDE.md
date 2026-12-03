@@ -145,10 +145,11 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   one place that isn't a phone screen. On a phone it's the app's 560px column: a big headline,
   one muted lead line, one primary **Get started** (again at the end), then a box per feature.
   From 900px (Grant, 2026-12-03: "more like a marketing site") it widens to 1120px: a sticky top
-  bar (How it works, Sign in, Get started), the pitch beside the screenshots, full-width
+  bar (How it works, Sign in, Get started), the pitch (with the "Free..." note under its button)
+  beside the screenshots, full-width
   `--surface` bands, features in three columns, and a centered closing call to action.
   - **Hero slideshow** (Grant, 2026-12-03): the screenshots take turns in the hero, each with its
-    own heading, line and link, fading every 6 s; pill buttons under it pick one (accent when
+    own heading, line and link (left-aligned), fading every 3 s; pill buttons under it pick one (accent when
     showing). It holds still under the pointer or keyboard focus and never moves by itself with
     reduced motion (`startSlideshow` in `src/lib/landing.ts`). On desktop the screenshot is
     sized to the window's height so the caption and buttons stay above the fold.

@@ -12,7 +12,7 @@ export function syncLanding(show: boolean) {
 }
 
 /** How long each screen of the hero slideshow stays up. */
-export const SLIDE_MS = 6000;
+export const SLIDE_MS = 3000;
 
 /**
  * The hero slideshow ([data-slides]): its screens ([data-slide]) take turns every SLIDE_MS, and
