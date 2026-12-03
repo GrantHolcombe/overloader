@@ -38,62 +38,39 @@ I take from it: a control that acts on "the current item" has to show which item
 
 ---
 
-## 2026-12-02: Making the Back loop impossible, not just fixed
-
-**Situation:** Right after fixing the Back loop (below), I wanted to stop this kind of bug from
-coming back as we add screens. My first idea was navigation flowcharts for every screen, so
-loops would show up while planning instead of in use.
-
-**What we found:** A hand-drawn flowchart wouldn't have caught this one. On a chart of links,
-the exercise and its progress chart linking to each other looks normal. The loop came from what
-Back did at runtime, and hand-drawn charts drift from the code. The established fix is
-hierarchical "Up" navigation, as Android and iOS use: Back means up a level, never sideways or
-down, so if Back only follows a tree it can't loop.
-
-**My call:** Do all three parts:
-- **Each screen declares where Back may go** (`meta.back` in `frontend/src/routes.ts`), and one
-  shared Back button follows those rules. No screen writes its own Back any more, which is
-  exactly where the bug lived.
-- **A test fails on a loop:** `routes.test.ts` checks every screen has a Back rule, that
-  following Back always reaches Home, and that each default goes up. I had it reintroduce the
-  old loop to confirm the test catches it.
-- **A generated navigation map:** `npm run nav:diagram` writes `docs/NAVIGATION.md` (a table
-  and a Mermaid flowchart, links solid and Back dashed) from the routes and the views, and the
-  test fails if it's out of date. When planning a new screen, we add its route and Back rule
-  first and review the chart before building it.
-
-**Why:** Fixing a bug once is the minimum. What I want to show is the step after: asking how the
-mistake happened and changing the process so it can't recur, here by turning "remember to
-check Back" into a rule the build enforces. The flowchart I asked for is still there, but
-generated, so it stays true.
-
----
-
-## 2026-12-02: Back buttons that sent you in a circle
+## 2026-12-02: A Back-button loop, fixed and then made impossible
 
 **Situation:** Using the app, I found I could get stuck: from an exercise I opened its progress
-chart, pressed Back to return to the exercise, then pressed Back again expecting the home
-screen, and landed on the chart again. The two pages sent me back and forth with no way home
-except the browser.
+chart, pressed Back to the exercise, pressed Back again expecting the home screen, and landed on
+the chart again. The two screens sent me back and forth with no way home except the browser.
 
-**What was wrong:** The chart's Back button didn't go back. It opened the exercise as a new page,
-so as far as the exercise page knew, the page before it was the chart, and its own Back (which
-returns to wherever you came from) went there.
+**What was wrong:** The chart's Back didn't go back. It opened the exercise as a new page, so the
+exercise thought it had come from the chart, and its own Back returned there. Each button did
+something reasonable on its own; it was the pair that looped, which is why a quick click-through
+missed it.
 
-**My call:** An exercise's Back should never lead to its chart. If you want the chart, it has its
-own button right on that page.
+**The fix (PR #14):** The chart's Back now really steps back, and per my call an exercise's Back
+never leads to its own chart (the chart has its own button on that screen). A Playwright test
+reproduces the loop and fails on the old code.
 
-**Resolution (PR #14):**
-- The chart's Back now really steps back to the exercise, so the exercise's Back goes wherever
-  you came from before (home, a day, search). Opened from a link or after a reload, it swaps
-  itself for the exercise instead.
-- As a guard, the exercise's Back skips its own chart and goes home.
-- A Playwright test goes chart, Back, chart, Back, Back and expects home, and covers the chart
-  opened directly. It fails on the old code.
+**Preventing the next one (PR #15):** Fixing it once wasn't enough; I wanted this class of bug
+caught while planning, not found in use. My first idea was navigation flowcharts for every
+screen. Talking it through, a hand-drawn chart wouldn't have caught this bug (two screens linking
+to each other looks normal) and would drift from the code. The established answer is
+hierarchical "Up" navigation, as Android and iOS use: Back means up a level, never sideways or
+down. I decided to adopt it in three parts:
+- **Each screen declares where Back may go** (`frontend/src/routes.ts`), and one shared Back
+  button follows those rules. No screen writes its own Back any more, which is where the bug
+  lived.
+- **A test fails on a loop:** it checks every screen has a Back rule and that following Back
+  always reaches Home. Reintroducing the old loop makes it fail.
+- **The flowchart, generated:** `npm run nav:diagram` draws `docs/NAVIGATION.md` from the routes
+  and the views, and the test fails if it's out of date. New screens get their route and Back
+  rule first, and we review the chart before building.
 
-**Why:** Another small one found in real use. Navigation bugs like this are easy to miss in a
-quick click-through because each button on its own does something reasonable; it's the pair
-that loops.
+**Why:** Fixing a bug is the minimum. The step after is asking how the mistake happened and
+changing the process so it can't recur: here, turning "remember to check Back" into a rule the
+build enforces.
 
 ---
 
