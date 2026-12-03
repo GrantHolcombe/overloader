@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     token_days: int = 30
     resend_api_key: str | None = None
     signin_email_from: str = "PumpMap <signin@example.com>"
+    # Subscription emails (the Pro welcome). Same verified sending domain as sign-in.
+    billing_email_from: str = "PumpMap <billing@example.com>"
     # Replies to sign-in emails go here (Cloudflare Email Routing forwards it to Grant).
     support_email: str = "support@pumpmap.app"
     # Comma-separated. The Vite dev server proxies /api, so this only matters once the

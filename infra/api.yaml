@@ -32,6 +32,10 @@ Parameters:
     Type: String
     Default: "PumpMap <signin@example.com>"
     Description: Sender for sign-in codes, on a domain verified in Resend.
+  BillingEmailFrom:
+    Type: String
+    Default: "PumpMap <billing@send.pumpmap.app>"
+    Description: Sender for subscription emails (the Pro welcome), on the same Resend domain.
   CorsOrigins:
     Type: String
     Default: ""
@@ -125,6 +129,7 @@ Resources:
           JWT_SECRET: !Ref JwtSecret
           RESEND_API_KEY: !Ref ResendApiKey
           SIGNIN_EMAIL_FROM: !Ref SigninEmailFrom
+          BILLING_EMAIL_FROM: !Ref BillingEmailFrom
           CORS_ORIGINS: !Ref CorsOrigins
           ORIGIN_SECRET: !Ref OriginSecret
           CLIENT_IP_HEADER: !Ref ClientIpHeader

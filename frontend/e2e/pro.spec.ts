@@ -66,7 +66,7 @@ test("a free account is offered Pro, subscribes, and manages it from Settings", 
   await expect(page.getByRole("button", { name: /Yearly/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Subscribe, $24/year" })).toBeVisible();
   await page.getByRole("button", { name: /Monthly/ }).click();
-  await expect(page.getByText("Renews automatically at $2.99/month until you cancel.")).toBeVisible();
+  await expect(page.getByText("Renews automatically every month at $2.99 until you cancel.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Terms" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Refunds and cancellation" })).toBeVisible();
 
