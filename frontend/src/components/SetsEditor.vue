@@ -5,10 +5,12 @@ import { computed } from "vue";
 import { nextFieldOnEnter } from "../lib/keyboard";
 import type { SetValues, Unit } from "../lib/lifting";
 
-const props = defineProps<{ unit: Unit; idPrefix: string }>();
+// `chosen` is the set quick-pick weights fill (null: every set). Tapping a set's number chooses it
+// without opening the keyboard, and again goes back to every set; focusing its weight chooses it
+// too.
+const props = defineProps<{ unit: Unit; idPrefix: string; chosen?: number | null }>();
 const sets = defineModel<SetValues[]>({ required: true });
-/** The set whose weight field was focused last, so quick-pick weights can fill it. */
-const emit = defineEmits<{ weightFocus: [index: number] }>();
+const emit = defineEmits<{ choose: [index: number | null] }>();
 
 const MAX_SETS = 100;
 
@@ -24,7 +26,12 @@ function add() {
 }
 
 function remove(index: number) {
-  if (sets.value.length > 1) sets.value = sets.value.filter((_, i) => i !== index);
+  if (sets.value.length <= 1) return;
+  sets.value = sets.value.filter((_, i) => i !== index);
+  // The chosen set keeps being the chosen set; removing it goes back to every set.
+  const chosen = props.chosen ?? null;
+  if (chosen === index) emit("choose", null);
+  else if (chosen !== null && chosen > index) emit("choose", chosen - 1);
 }
 
 const select = (event: FocusEvent) => (event.target as HTMLInputElement).select();
@@ -37,8 +44,16 @@ const label = computed(() => `Weight (${props.unit})`);
       <span>Set</span><span>{{ label }}</span><span>Reps</span><span></span>
     </div>
     <ol class="rows">
-      <li v-for="(set, i) in sets" :key="i" class="row">
-        <span class="n">{{ i + 1 }}</span>
+      <li v-for="(set, i) in sets" :key="i" class="row" :class="{ chosen: chosen === i }">
+        <button
+          type="button"
+          class="n"
+          :aria-pressed="chosen === i"
+          :aria-label="`Quick-pick weights fill set ${i + 1}`"
+          @click="emit('choose', chosen === i ? null : i)"
+        >
+          {{ i + 1 }}
+        </button>
         <input
           :id="`${idPrefix}-w-${i}`"
           class="input"
@@ -50,7 +65,7 @@ const label = computed(() => `Weight (${props.unit})`);
           :value="Number.isFinite(set.weight) ? set.weight : ''"
           :aria-label="`Set ${i + 1} ${label}`"
           @input="update(i, 'weight', ($event.target as HTMLInputElement).value)"
-          @focus="(select($event), emit('weightFocus', i))"
+          @focus="(select($event), emit('choose', i))"
           enterkeyhint="next"
           @keydown="nextFieldOnEnter"
         />
@@ -90,7 +105,7 @@ const label = computed(() => `Weight (${props.unit})`);
 .head,
 .row {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 0.7fr) 44px;
+  grid-template-columns: 36px minmax(0, 1fr) minmax(0, 0.7fr) 44px;
   gap: 8px;
   align-items: center;
 }
@@ -107,9 +122,23 @@ const label = computed(() => `Weight (${props.unit})`);
   gap: 8px;
 }
 .n {
-  text-align: center;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
   font-weight: 700;
   color: var(--text-muted);
+  cursor: pointer;
+}
+.n[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.chosen .input:first-of-type {
+  border-color: var(--accent);
 }
 .input {
   text-align: center;

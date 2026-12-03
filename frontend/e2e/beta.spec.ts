@@ -69,6 +69,19 @@ test("quick-pick weights: scaled to the exercise, fixed, or off", async ({ page,
   // With history, they center on what you lift.
   await expect(pills.getByRole("button")).toHaveText(["125", "130", "135", "140"]);
 
+  // Per set: every set until you choose one by its number (no keyboard), then just that set.
+  await page.getByRole("button", { name: "Fill from last: 135 lb × 8 reps × 3 sets" }).click();
+  await page.getByRole("group", { name: "How to log" }).getByRole("button", { name: "Per set" }).click();
+  const weights = page.getByLabel(/^Set \d Weight \(lb\)$/);
+  await expect(weights).toHaveCount(3);
+  const perSet = page.getByRole("group", { name: "Quick-pick weight for every set" });
+  await perSet.getByRole("button", { name: "Set weight to 140 lb" }).click();
+  for (const box of await weights.all()) await expect(box).toHaveValue("140");
+  await page.getByRole("button", { name: "Quick-pick weights fill set 1" }).click();
+  await page.getByRole("group", { name: "Quick-pick weight for set 1" }).getByRole("button", { name: "Set weight to 125 lb" }).click();
+  for (const [i, value] of ["125", "140", "140"].entries()) await expect(weights.nth(i)).toHaveValue(value);
+  await expect(page.getByText("Fills set 1. Tap 1 again for every set.")).toBeVisible();
+
   await chooseVariant(page, "Quick-pick weights", "Fixed");
   await openExercise(page, "Back Squat");
   await expect(page.getByRole("group", { name: "Quick-pick weight" }).getByRole("button")).toHaveText(["25", "50", "75", "100"]);

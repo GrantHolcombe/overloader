@@ -50,7 +50,10 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Quick-pick weights** (`components/WeightPills.vue`, `lib/weights.ts`): four chips under the
   weight field; the one matching the weight shows pressed. Scaled by default: around your last
   and best weight once there's history, otherwise a starting range by equipment and muscle group.
-  In per-set mode they fill the set whose weight field was focused last.
+  In per-set mode they fill every set until you choose one: tapping a set's number (an accent
+  square when chosen, no keyboard) or focusing its weight. A muted line under the chips says
+  which ("Fills every set..." / "Fills set 2..."); tapping the number again goes back to every
+  set.
 - **Loader** (`components/AppLoader.vue`, `lib/loading.ts`): a dark overlay with the logo's
   barbell stepping up through its arrows, only for page loads slower than 300 ms (wrap them in
   `track()`). Never for background work or a log, and on the Exercise screen only the exercise
