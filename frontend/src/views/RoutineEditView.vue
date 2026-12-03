@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 // Make or edit a routine: a name and exercises in order (↑ ↓ to reorder, × to remove, search
 // to add; the same exercise may appear twice). Delete lives here too.
 import { computed, onMounted, ref } from "vue";
@@ -92,7 +93,7 @@ async function remove() {
 <template>
   <main>
     <header class="topbar">
-      <RouterLink to="/routines" class="btn btn-ghost icon-btn" aria-label="Back to routines">‹</RouterLink>
+      <BackButton label="Back to routines" />
       <h1>{{ id ? "Edit routine" : "New routine" }}</h1>
     </header>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import DateField from "../components/DateField.vue";
@@ -65,14 +66,6 @@ const nextInWorkout = computed(() => {
   return nextStep(routineSteps(w.routine_exercises, w.entries));
 });
 
-// Back to wherever this was opened from (the home screen, a day view, search), or home when
-// the page was opened directly. Never back to this exercise's own chart: the chart has a button
-// here, and the chart's Back comes here, so the two would loop.
-function goBack() {
-  const back = router.options.history.state.back;
-  if (back && back !== `/exercise/${props.id}/progress`) router.back();
-  else router.push("/");
-}
 
 const exercise = ref<Exercise>();
 const logs = ref<LogEntry[]>([]);
@@ -450,7 +443,7 @@ const time = (iso: string) =>
 <template>
   <main>
     <header class="topbar">
-      <button type="button" class="btn btn-ghost icon-btn" aria-label="Back" @click="goBack">‹</button>
+      <BackButton />
       <h1>{{ exercise?.name ?? "…" }}</h1>
       <button
         v-if="exercise?.custom"

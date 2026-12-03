@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 // Weekly training summary: days, sets and volume for a week, and sets per muscle group,
 // each against the week before. Pro in the plan; built ungated until billing (ROADMAP.md).
 import { computed, ref, watch } from "vue";
@@ -38,10 +39,6 @@ function openWeek(start: string) {
   router.replace({ query: start >= thisWeek.value ? {} : { week: start } });
 }
 
-function goBack() {
-  if (router.options.history.state.back) router.back();
-  else router.push("/");
-}
 
 const entries = ref<SummaryEntry[]>([]);
 const loadedWeek = ref("");
@@ -104,7 +101,7 @@ const vsLabel = computed(() => (isThisWeek.value ? "vs last week" : "vs week bef
 <template>
   <main>
     <header class="topbar">
-      <button type="button" class="btn btn-ghost icon-btn" aria-label="Back" @click="goBack">‹</button>
+      <BackButton />
       <h1>Training summary</h1>
     </header>
 

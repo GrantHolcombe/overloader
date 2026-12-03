@@ -54,6 +54,11 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   id or a broken link fails the build. They're files in S3, not app routes: the service worker's
   `navigateFallbackDenylist` must include them. When a feature changes how something works,
   update its article in the same change (see the style guide).
+- **Navigation** (Grant, 2026-12-02): every screen is in `frontend/src/routes.ts` with
+  `meta.screen` and `meta.back` (the screens its Back may return to). Back means "up a level"
+  and only uses the shared `BackButton` (`lib/back.ts`); never write a screen's own Back.
+  `routes.test.ts` fails if Back could loop or `docs/NAVIGATION.md` is stale. When planning a
+  new screen, add its route and Back rule first and run `npm run nav:diagram` in `frontend/`.
 - UI follows `docs/STYLE_GUIDE.md`. Record Grant's engineering decisions in
   `docs/HUMAN_IN_THE_LOOP.md`, crediting him only for calls he made.
 - Windows: Smart App Control blocks SQLAlchemy's compiled extension; see the README note.

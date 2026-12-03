@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 // Saved workouts. "Start" makes a workout from the routine and opens it, ready to log each
 // exercise in order. Pro in the plan; ungated until billing (ROADMAP.md).
 import { onMounted, ref } from "vue";
@@ -39,7 +40,7 @@ async function start(routine: Routine) {
 <template>
   <main>
     <header class="topbar">
-      <RouterLink to="/" class="btn btn-ghost icon-btn" aria-label="Back to exercises">‹</RouterLink>
+      <BackButton label="Back to exercises" />
       <h1>Routines</h1>
     </header>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 import { computed, ref, watch } from "vue";
 import BetaSettings from "../components/BetaSettings.vue";
 import InstallHelpDialog from "../components/InstallHelpDialog.vue";
@@ -79,7 +80,7 @@ function leave() {
 <template>
   <main>
     <header class="topbar">
-      <RouterLink to="/" class="btn btn-ghost icon-btn" aria-label="Back to exercises">‹</RouterLink>
+      <BackButton label="Back to exercises" />
       <h1>Settings</h1>
     </header>
 
