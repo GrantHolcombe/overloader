@@ -75,6 +75,12 @@ export function remove(clientId: string) {
   save();
 }
 
+/** Drops everything waiting for one account (after it's deleted, so nothing is sent later). */
+export function removeUser(userId: number) {
+  outbox.items = outbox.items.filter((i) => i.user_id !== userId);
+  save();
+}
+
 export const waitingFor = (userId: number | undefined) =>
   outbox.items.filter((i) => i.user_id === userId);
 

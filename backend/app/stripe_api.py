@@ -33,6 +33,15 @@ class StripeApi:
             raise
         return not getattr(customer, "deleted", False)
 
+    def delete_customer(self, customer_id: str) -> None:
+        """Deletes the customer, which cancels their subscriptions immediately. Stripe keeps
+        their invoices and payments. Already gone counts as done."""
+        try:
+            self.client.v1.customers.delete(customer_id)
+        except stripe.InvalidRequestError as err:
+            if err.code != "resource_missing":
+                raise
+
     def checkout_url(self, params: dict) -> str:
         return self.client.v1.checkout.sessions.create(params).url
 

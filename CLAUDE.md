@@ -36,6 +36,12 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   production values are api-stack parameters (infra/README.md step 14). Free/Pro limits live
   in `app/plans.py` (`has_pro`, `require_pro`/`ProUser`, 402 when Pro is needed); new Pro
   features that store data go through it. Nothing is limited until billing is on for the account.
+- **Your data** (`backend/app/routers/account.py`, Settings > Your data): `GET /api/me/export`
+  (JSON; the app makes the CSV in `src/lib/export.ts`, in the phone's time zone) and
+  `DELETE /api/me` (email typed again; deletes the Stripe customer first, which cancels any
+  subscription, then the account, relying on ON DELETE CASCADE). A new table that stores
+  someone's data needs `ondelete="CASCADE"` to `app_user` (`test_account.py` checks every one)
+  and a place in the export.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `pumpmap_app` (migration 0004, renamed in 0009), never the

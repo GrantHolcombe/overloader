@@ -4,7 +4,7 @@
 // - every test gets its own made-up client IP (the API's per-IP sign-in limit) and a
 //   `signIn()` that signs in as a brand-new user, so tests never share data.
 import { test as base, expect, type Page } from "@playwright/test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { CODE_DIR } from "../playwright.config";
 
@@ -61,7 +61,13 @@ export const test = base.extend<{
 
 /** Signs in through the real screens as a new user; returns the email. */
 export async function signInAsNewUser(page: Page): Promise<string> {
-  const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+  return signInAs(page, `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`);
+}
+
+/** Signs in with a given address (a new account if it has none). */
+export async function signInAs(page: Page, email: string): Promise<string> {
+  // A code file left from an earlier sign-in with this address would be read before the new one.
+  rmSync(resolve(CODE_DIR, `${email}.txt`), { force: true });
   await page.goto("/signin");
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();

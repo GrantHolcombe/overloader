@@ -1,0 +1,111 @@
+// Settings > Download my log: the API's export (GET /api/me/export, JSON) turned into a CSV on
+// the phone, one row per set, with dates and times in the phone's time zone (daylight saving
+// included), so it opens straight into a spreadsheet.
+
+export interface ExportedEntry {
+  performed_at: string;
+  exercise: string;
+  equipment: string;
+  muscle_group: string;
+  workout: string | null;
+  unit: "lb" | "kg";
+  weight: number | null;
+  reps: number | null;
+  sets: number | null;
+  duration_seconds: number | null;
+  set_details: { weight: number; reps: number }[];
+}
+
+export interface AccountExport {
+  exported_at: string;
+  account: { email: string; created_at: string; unit: string; plan: string };
+  custom_exercises: { name: string; equipment: string; muscle_group: string }[];
+  routines: { name: string; exercises: string[] }[];
+  entries: ExportedEntry[];
+}
+
+export const CSV_HEADER = [
+  "Date",
+  "Time",
+  "Exercise",
+  "Muscle group",
+  "Equipment",
+  "Workout",
+  "Set",
+  "Weight",
+  "Unit",
+  "Reps",
+  "Duration (seconds)",
+];
+
+type Cell = string | number | null;
+
+/** One CSV field. Quotes what needs it, and stops a spreadsheet from running a custom exercise
+ *  or workout name that starts like a formula (=, +, -, @). */
+export function csvField(value: Cell): string {
+  if (value === null) return "";
+  let text = String(value);
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/** Date (YYYY-MM-DD) and 24-hour time (HH:MM) in a time zone. */
+export function localParts(iso: string, timeZone?: string): [string, string] {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(iso))
+      .map((p) => [p.type, p.value]),
+  );
+  return [`${parts.year}-${parts.month}-${parts.day}`, `${parts.hour}:${parts.minute}`];
+}
+
+/** The rows for one entry: a row per set (a quick 3×8 is three rows), or one row for cardio. */
+export function entryRows(entry: ExportedEntry, timeZone?: string): Cell[][] {
+  const [date, time] = localParts(entry.performed_at, timeZone);
+  const start = [date, time, entry.exercise, entry.muscle_group, entry.equipment, entry.workout];
+  if (entry.duration_seconds !== null) {
+    return [[...start, null, null, null, null, entry.duration_seconds]];
+  }
+  const sets = entry.set_details.length
+    ? entry.set_details
+    : Array.from({ length: entry.sets ?? 1 }, () => ({ weight: entry.weight ?? 0, reps: entry.reps ?? 0 }));
+  return sets.map((set, i) => [...start, i + 1, set.weight, entry.unit, set.reps, null]);
+}
+
+export function logCsv(entries: ExportedEntry[], timeZone?: string): string {
+  const rows = [CSV_HEADER, ...entries.flatMap((e) => entryRows(e, timeZone))];
+  // CRLF and a byte-order mark, so Excel reads it as UTF-8 (accents in exercise names).
+  return "﻿" + rows.map((row) => row.map(csvField).join(",")).join("\r\n") + "\r\n";
+}
+
+export function exportFileName(now = new Date()): string {
+  return `pumpmap-log-${localParts(now.toISOString())[0]}.csv`;
+}
+
+/** Hands the file to the person: the share sheet on a phone (Save to Files, AirDrop, email),
+ *  a normal download elsewhere. Blob downloads don't work in an installed iPhone app. */
+export async function saveFile(name: string, text: string, preferShare: boolean): Promise<void> {
+  const file = new File([text], name, { type: "text/csv" });
+  if (preferShare && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return; // closed the share sheet
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

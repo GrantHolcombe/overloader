@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import CodeInput from "../components/CodeInput.vue";
 import { api } from "../lib/api";
 import { LEGAL } from "../lib/legal";
 import { signIn } from "../lib/session";
 
 const router = useRouter();
+// Just deleted the account (Settings): say so once.
+const deleted = useRoute().query.deleted === "1";
 const step = ref<"email" | "code">("email");
 const email = ref("");
 const code = ref("");
@@ -70,6 +72,9 @@ async function verify() {
       <p class="muted">Log your lifts. Beat last time.</p>
     </div>
 
+    <p v-if="deleted" class="card notice" role="status">
+      Your account and everything in it are deleted.
+    </p>
     <form v-if="step === 'email'" class="card stack" @submit.prevent="sendCode">
       <div>
         <label class="label" for="email">Email</label>
@@ -117,6 +122,10 @@ async function verify() {
 </template>
 
 <style scoped>
+.notice {
+  margin: 0 0 12px;
+  color: var(--success);
+}
 .signin {
   padding-top: 8vh;
 }

@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { csvField, entryRows, exportFileName, localParts, logCsv, type ExportedEntry } from "./export";
+
+const entry = (over: Partial<ExportedEntry> = {}): ExportedEntry => ({
+  performed_at: "2026-12-03T02:30:00+00:00",
+  exercise: "Bench Press",
+  equipment: "Barbell",
+  muscle_group: "Chest",
+  workout: null,
+  unit: "lb",
+  weight: 135,
+  reps: 8,
+  sets: 3,
+  duration_seconds: null,
+  set_details: [],
+  ...over,
+});
+
+describe("csvField", () => {
+  it("leaves plain values alone and empties nulls", () => {
+    expect(csvField("Bench Press")).toBe("Bench Press");
+    expect(csvField(135.5)).toBe("135.5");
+    expect(csvField(null)).toBe("");
+  });
+
+  it("quotes commas, quotes and line breaks", () => {
+    expect(csvField('Curl, "21s"')).toBe('"Curl, ""21s"""');
+    expect(csvField("a\nb")).toBe('"a\nb"');
+  });
+
+  it("stops custom names from running as spreadsheet formulas", () => {
+    expect(csvField("=HYPERLINK(1)")).toBe("'=HYPERLINK(1)");
+    expect(csvField("@sum")).toBe("'@sum");
+    expect(csvField("-Pullups")).toBe("'-Pullups");
+    expect(csvField(-5)).toBe("-5"); // numbers are never names
+  });
+});
+
+describe("localParts", () => {
+  it("uses the time zone, across midnight and daylight saving", () => {
+    // 02:30 UTC on Dec 3 is still Dec 2 in California (PST, UTC-8).
+    expect(localParts("2026-12-03T02:30:00+00:00", "America/Los_Angeles")).toEqual(["2026-12-02", "18:30"]);
+    // In July it's PDT (UTC-7).
+    expect(localParts("2026-07-03T02:30:00+00:00", "America/Los_Angeles")).toEqual(["2026-07-02", "19:30"]);
+    expect(localParts("2026-12-03T02:30:00+00:00", "UTC")).toEqual(["2026-12-03", "02:30"]);
+  });
+});
+
+describe("entryRows", () => {
+  const tz = "UTC";
+
+  it("gives a quick entry one row per set", () => {
+    expect(entryRows(entry(), tz)).toEqual([
+      ["2026-12-03", "02:30", "Bench Press", "Chest", "Barbell", null, 1, 135, "lb", 8, null],
+      ["2026-12-03", "02:30", "Bench Press", "Chest", "Barbell", null, 2, 135, "lb", 8, null],
+      ["2026-12-03", "02:30", "Bench Press", "Chest", "Barbell", null, 3, 135, "lb", 8, null],
+    ]);
+  });
+
+  it("gives a per-set entry its own sets, in the workout", () => {
+    const rows = entryRows(
+      entry({ workout: "Push", weight: 205, reps: 3, sets: 2, set_details: [{ weight: 185, reps: 5 }, { weight: 205, reps: 3 }] }),
+      tz,
+    );
+    expect(rows.map((r) => r.slice(5, 10))).toEqual([
+      ["Push", 1, 185, "lb", 5],
+      ["Push", 2, 205, "lb", 3],
+    ]);
+  });
+
+  it("gives cardio one row with the duration", () => {
+    const rows = entryRows(
+      entry({ exercise: "Treadmill", weight: null, reps: null, sets: null, duration_seconds: 1200 }),
+      tz,
+    );
+    expect(rows).toEqual([["2026-12-03", "02:30", "Treadmill", "Chest", "Barbell", null, null, null, null, null, 1200]]);
+  });
+});
+
+describe("logCsv", () => {
+  it("starts with a BOM and the header, one CRLF line per row", () => {
+    const csv = logCsv([entry({ sets: 1 })], "UTC");
+    expect(csv.startsWith("﻿Date,Time,Exercise,")).toBe(true);
+    expect(csv.split("\r\n")).toEqual([
+      "﻿Date,Time,Exercise,Muscle group,Equipment,Workout,Set,Weight,Unit,Reps,Duration (seconds)",
+      "2026-12-03,02:30,Bench Press,Chest,Barbell,,1,135,lb,8,",
+      "",
+    ]);
+  });
+
+  it("is just the header for an empty log", () => {
+    expect(logCsv([], "UTC").split("\r\n").length).toBe(2);
+  });
+});
+
+it("names the file by today's date", () => {
+  expect(exportFileName(new Date("2026-12-03T12:00:00Z"))).toMatch(/^pumpmap-log-2026-12-0[34]\.csv$/);
+});

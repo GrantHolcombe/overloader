@@ -1,0 +1,121 @@
+"""Your data: a copy of everything (Settings > Download my log) and deleting the account.
+
+Both are free for everyone, Free or Pro (the Privacy Policy promises them).
+
+- The export is JSON; the app turns the log into a CSV on the phone, so dates come out in the
+  person's own time zone (daylight saving included) without the API needing one.
+- Deleting asks for the account's email again, so a stray request can't do it. A Stripe customer
+  is deleted first, which cancels any subscription at once (Stripe keeps its payment records);
+  if that fails, nothing is deleted, so nobody is left paying for an account that's gone.
+  Then the account goes, and the database cascades to everything in it.
+"""
+
+import logging
+from datetime import UTC, datetime
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy import delete, select
+from sqlalchemy.orm import selectinload
+
+from app import auth
+from app.auth import DB, CurrentUser
+from app.config import get_settings
+from app.models import EmailLoginCode, Exercise, LogEntry, Routine, Workout
+from app.stripe_api import get_stripe
+
+router = APIRouter(prefix="/api/me", tags=["account"])
+log = logging.getLogger("pumpmap.account")
+
+
+def _number(value) -> float | None:
+    return None if value is None else float(value)
+
+
+@router.get("/export")
+def export(user: CurrentUser, db: DB) -> dict:
+    custom = db.scalars(
+        select(Exercise).where(Exercise.user_id == user.id).order_by(Exercise.name)
+    ).all()
+    routines = db.scalars(
+        select(Routine).where(Routine.user_id == user.id).order_by(Routine.created_at)
+    ).all()
+    workouts = dict(
+        db.execute(select(Workout.id, Workout.name).where(Workout.user_id == user.id)).all()
+    )
+    entries = db.scalars(
+        select(LogEntry)
+        .where(LogEntry.user_id == user.id)
+        .options(selectinload(LogEntry.exercise))
+        .order_by(LogEntry.performed_at, LogEntry.id)
+    ).all()
+    return {
+        "exported_at": datetime.now(UTC).isoformat(),
+        "account": {
+            "email": user.email,
+            "created_at": user.created_at.isoformat(),
+            "unit": user.unit,
+            "plan": user.plan,
+        },
+        "custom_exercises": [
+            {"name": e.name, "equipment": e.equipment, "muscle_group": e.muscle_group}
+            for e in custom
+        ],
+        "routines": [
+            {"name": r.name, "exercises": [item.exercise.name for item in r.items]}
+            for r in routines
+        ],
+        "entries": [
+            {
+                "performed_at": e.performed_at.isoformat(),
+                "exercise": e.exercise.name,
+                "equipment": e.exercise.equipment,
+                "muscle_group": e.exercise.muscle_group,
+                "workout": workouts.get(e.workout_id),
+                "unit": e.unit,
+                "weight": _number(e.weight),
+                "reps": e.reps,
+                "sets": e.sets,
+                "duration_seconds": e.duration_seconds,
+                "set_details": [
+                    {"weight": _number(s.weight), "reps": s.reps} for s in e.set_details
+                ],
+            }
+            for e in entries
+        ],
+    }
+
+
+class DeleteAccount(BaseModel):
+    """The account's email, typed again to confirm."""
+
+    email: str
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(body: DeleteAccount, user: CurrentUser, db: DB) -> None:
+    if auth.normalize(body.email) != user.email:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "Type the email you sign in with to confirm."
+        )
+    if user.stripe_customer_id:
+        if not get_settings().stripe_secret_key:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "Can't cancel your subscription right now, so nothing was deleted. "
+                "Try again later.",
+            )
+        try:
+            get_stripe().delete_customer(user.stripe_customer_id)
+        except Exception:
+            log.exception("couldn't delete Stripe customer for user %s", user.id)
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY,
+                "Can't reach payments to cancel your subscription, so nothing was deleted. "
+                "Try again in a moment.",
+            ) from None
+    user_id = user.id
+    db.execute(delete(EmailLoginCode).where(EmailLoginCode.email == user.email))
+    db.delete(user)
+    db.commit()
+    log.info("deleted account %s", user_id)
