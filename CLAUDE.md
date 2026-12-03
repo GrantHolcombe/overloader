@@ -59,6 +59,10 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   and only uses the shared `BackButton` (`lib/back.ts`); never write a screen's own Back.
   `routes.test.ts` fails if Back could loop or `docs/NAVIGATION.md` is stale. When planning a
   new screen, add its route and Back rule first and run `npm run nav:diagram` in `frontend/`.
-- UI follows `docs/STYLE_GUIDE.md`. Record Grant's engineering decisions in
-  `docs/HUMAN_IN_THE_LOOP.md`, crediting him only for calls he made.
+- UI follows `docs/STYLE_GUIDE.md`.
+- `docs/HUMAN_IN_THE_LOOP.md` is for job applications and interviews (Grant, 2026-12-03): log
+  only calls that show engineering judgment there (direction, trade-offs, overruling the agent,
+  bugs found and how repeats were prevented), not routine setup or configuration choices. One
+  entry per story: a bug and the work to prevent it recurring go together. Credit Grant only for
+  calls he made.
 - Windows: Smart App Control blocks SQLAlchemy's compiled extension; see the README note.
