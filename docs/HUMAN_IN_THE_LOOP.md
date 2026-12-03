@@ -13,6 +13,34 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-02: Back buttons that sent you in a circle
+
+**Situation:** Using the app, I found I could get stuck: from an exercise I opened its progress
+chart, pressed Back to return to the exercise, then pressed Back again expecting the home
+screen, and landed on the chart again. The two pages sent me back and forth with no way home
+except the browser.
+
+**What was wrong:** The chart's Back button didn't go back. It opened the exercise as a new page,
+so as far as the exercise page knew, the page before it was the chart, and its own Back (which
+returns to wherever you came from) went there.
+
+**My call:** An exercise's Back should never lead to its chart. If you want the chart, it has its
+own button right on that page.
+
+**Resolution (PR #14):**
+- The chart's Back now really steps back to the exercise, so the exercise's Back goes wherever
+  you came from before (home, a day, search). Opened from a link or after a reload, it swaps
+  itself for the exercise instead.
+- As a guard, the exercise's Back skips its own chart and goes home.
+- A Playwright test goes chart, Back, chart, Back, Back and expects home, and covers the chart
+  opened directly. It fails on the old code.
+
+**Why:** Another small one found in real use. Navigation bugs like this are easy to miss in a
+quick click-through because each button on its own does something reasonable; it's the pair
+that loops.
+
+---
+
 ## 2026-12-02: The loader that only worked in dev
 
 **Situation:** On both my PC and my phone, the loading screen only faintly pulsed instead of
