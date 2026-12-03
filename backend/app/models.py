@@ -39,10 +39,47 @@ class User(Base):
     experiments: Mapped[dict[str, str]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    # Free or Pro (migration 0012). plan_source: 'stripe' (a subscription, kept in step by the
+    # webhook) or 'comp' (given free with `python -m app.comp`; the webhook never touches it).
+    plan: Mapped[str] = mapped_column(String(4), server_default="free")
+    plan_source: Mapped[str | None] = mapped_column(String(6))
+    # The Stripe subscription as of the last webhook: status (active, past_due, canceled, ...),
+    # month or year, when the paid period ends, and whether it's set to cancel then.
+    plan_status: Mapped[str | None] = mapped_column(String(20))
+    plan_interval: Mapped[str | None] = mapped_column(String(5))
+    plan_renews_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    plan_cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    plan_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    stripe_customer_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+    stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+
     __table_args__ = (
         CheckConstraint("unit IN ('lb', 'kg')", name="app_user_unit"),
         CheckConstraint("log_mode IN ('quick', 'sets')", name="app_user_log_mode"),
         CheckConstraint("rest_seconds BETWEEN 15 AND 900", name="app_user_rest_seconds"),
+        CheckConstraint("plan IN ('free', 'pro')", name="app_user_plan"),
+        CheckConstraint(
+            "plan_source IS NULL OR plan_source IN ('stripe', 'comp')", name="app_user_plan_source"
+        ),
+        CheckConstraint(
+            "plan_interval IS NULL OR plan_interval IN ('month', 'year')",
+            name="app_user_plan_interval",
+        ),
+        CheckConstraint(
+            "plan_source IS DISTINCT FROM 'comp' OR plan = 'pro'", name="app_user_comp_is_pro"
+        ),
+    )
+
+
+class StripeEvent(Base):
+    """Stripe webhook events already handled, so a repeated delivery is ignored."""
+
+    __tablename__ = "stripe_event"
+
+    event_id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(100))
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
     )
 
 
