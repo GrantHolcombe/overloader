@@ -141,10 +141,13 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   the plan in words and opens Stripe's portal for everything else (card, cancel, receipts).
 - **Feedback:** errors in `.error` with `role="alert"`; success as a short `.toast`
   (`role="status"`).
-- **Landing page** (`frontend/pages/landing.html`, signed out at `/`): the 560px column and
-  tokens of the app; a big headline, one muted lead line, one primary **Get started** (the same
-  button again at the end), then one `.card`-style box per feature with an `h2` and a "how it
-  works" link into the knowledge base. Screenshots are real screens in a rounded frame, light and
+- **Landing page** (`frontend/pages/landing.html`, signed out at `/`): the app's tokens, and the
+  one place that isn't a phone screen. On a phone it's the app's 560px column: a big headline,
+  one muted lead line, one primary **Get started** (again at the end), then a box per feature
+  with a "how it works" link into the knowledge base. From 900px (Grant, 2026-12-03: "more like
+  a marketing site") it widens to 1120px: a sticky top bar (How it works, Sign in, Get started),
+  the pitch beside the screenshot, full-width `--surface` bands, features in two columns (four
+  from 1100px), the week screenshot beside its text, and a centered closing call to action. Screenshots are real screens in a rounded frame, light and
   dark through `<picture>`, with alt text that says what the screen shows. Plain words, no
   superlatives.
 - **Knowledge base pages** (`frontend/pages/`): plain HTML, no Vue, in the app's own tokens
