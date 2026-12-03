@@ -66,9 +66,11 @@ const nextInWorkout = computed(() => {
 });
 
 // Back to wherever this was opened from (the home screen, a day view, search), or home when
-// the page was opened directly.
+// the page was opened directly. Never back to this exercise's own chart: the chart has a button
+// here, and the chart's Back comes here, so the two would loop.
 function goBack() {
-  if (router.options.history.state.back) router.back();
+  const back = router.options.history.state.back;
+  if (back && back !== `/exercise/${props.id}/progress`) router.back();
   else router.push("/");
 }
 
