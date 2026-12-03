@@ -2,10 +2,12 @@
 import BackButton from "../components/BackButton.vue";
 // Saved workouts. "Start" makes a workout from the routine and opens it, ready to log each
 // exercise in order. Pro in the plan; ungated until billing (ROADMAP.md).
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { track } from "../lib/loading";
 import { api, type Routine } from "../lib/api";
+import { askPro, hasPro, needsPro } from "../lib/pro";
+import { session } from "../lib/session";
 
 const router = useRouter();
 const routines = ref<Routine[]>([]);
@@ -23,14 +25,18 @@ onMounted(async () => {
   }
 });
 
+const pro = computed(() => hasPro(session.user));
+
 async function start(routine: Routine) {
+  if (!pro.value) return askPro("Routines");
   starting.value = routine.id;
   error.value = "";
   try {
     const workout = await api.createWorkout({ name: routine.name, routine_id: routine.id });
     router.push(`/workout/${workout.id}`);
   } catch (e) {
-    error.value = (e as Error).message;
+    if (needsPro(e)) askPro("Routines");
+    else error.value = (e as Error).message;
   } finally {
     starting.value = null;
   }
@@ -71,7 +77,8 @@ async function start(routine: Routine) {
         A routine is a workout you do often: its exercises in order. Start it at the gym and log
         each one as you go.
       </p>
-      <RouterLink to="/routines/new" class="btn btn-block new">+ New routine</RouterLink>
+      <RouterLink v-if="pro" to="/routines/new" class="btn btn-block new">+ New routine</RouterLink>
+      <button v-else type="button" class="btn btn-block new" @click="askPro('Routines')">+ New routine</button>
     </template>
   </main>
 </template>

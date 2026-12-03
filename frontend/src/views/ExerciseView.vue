@@ -42,6 +42,7 @@ import {
   type PRKind,
 } from "../lib/lifting";
 import { restSecondsFor, startRest } from "../lib/rest";
+import { askPro, needsPro } from "../lib/pro";
 import { session } from "../lib/session";
 
 const props = defineProps<{ id: number }>();
@@ -421,7 +422,10 @@ async function saveExercise(fields: ExerciseFields) {
     editingExercise.value = false;
     showToast("Saved");
   } catch (e) {
-    exerciseError.value = (e as Error).message;
+    if (needsPro(e)) {
+      editingExercise.value = false;
+      askPro("Editing all your custom exercises");
+    } else exerciseError.value = (e as Error).message;
   } finally {
     exerciseBusy.value = false;
   }

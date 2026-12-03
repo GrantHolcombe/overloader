@@ -6,10 +6,12 @@ import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import MuscleGroupRows from "../components/MuscleGroupRows.vue";
 import MuscleHeatCard from "../components/MuscleHeatCard.vue";
+import ProLocked from "../components/ProLocked.vue";
 import SummaryStats from "../components/SummaryStats.vue";
 import { track } from "../lib/loading";
 import { api } from "../lib/api";
 import { dayKey, dayRange, shiftDay, today } from "../lib/lifting";
+import { hasPro } from "../lib/pro";
 import { session } from "../lib/session";
 import {
   compact,
@@ -23,6 +25,7 @@ import {
 
 const route = useRoute();
 const router = useRouter();
+const pro = computed(() => hasPro(session.user));
 const unit = computed(() => session.user?.unit ?? "lb");
 
 // The week lives in the URL (?week=2026-11-23), so going into an exercise and back keeps it.
@@ -105,7 +108,7 @@ const vsLabel = computed(() => (isThisWeek.value ? "vs last week" : "vs week bef
       <h1>Training summary</h1>
     </header>
 
-    <div class="week-nav">
+    <div v-if="pro" class="week-nav">
       <button type="button" class="btn icon-btn" aria-label="Previous week" @click="openWeek(shiftDay(week, -7))">
         ‹
       </button>
@@ -124,7 +127,12 @@ const vsLabel = computed(() => (isThisWeek.value ? "vs last week" : "vs week bef
       </button>
     </div>
 
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <ProLocked
+      v-if="!pro"
+      feature="Weekly training summary"
+      detail="Days trained, sets and volume per muscle group, and the heat map, each against the week before."
+    />
+    <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="!summary" class="muted">Loading…</p>
 
     <template v-else>

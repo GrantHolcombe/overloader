@@ -23,6 +23,7 @@ import {
   type LogEntry,
   type Metric,
 } from "../lib/lifting";
+import { askPro, hasPro } from "../lib/pro";
 import { session } from "../lib/session";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
@@ -56,6 +57,13 @@ const change = computed(() => {
   const s = series.value;
   return s.length > 1 ? s.at(-1)!.value - s[0]!.value : 0;
 });
+// Top weight (and cardio time) is free; the other metrics are Pro.
+const pro = computed(() => hasPro(session.user));
+const isProMetric = (m: Metric) => m === "e1rm" || m === "volume";
+function chooseMetric(m: Metric) {
+  if (isProMetric(m) && !pro.value) askPro("Est. 1RM and volume charts");
+  else metric.value = m;
+}
 const metricInfo = computed(() => metrics.value.find((m) => m.value === metric.value) ?? metrics.value[0]!);
 
 function shortDay(day: string) {
@@ -113,8 +121,8 @@ const chartOptions = computed(() => {
     </header>
 
     <div v-if="metrics.length > 1" class="segmented" role="group" aria-label="Chart metric">
-      <button v-for="m in metrics" :key="m.value" :aria-pressed="metric === m.value" @click="metric = m.value">
-        {{ m.label }}
+      <button v-for="m in metrics" :key="m.value" :aria-pressed="metric === m.value" @click="chooseMetric(m.value)">
+        {{ m.label }}<span v-if="!pro && isProMetric(m.value)" class="pro-mark"> · Pro</span>
       </button>
     </div>
     <p class="muted hint">{{ metricInfo.hint }}{{ cardio ? "" : `, in ${unit}` }}.</p>
@@ -144,6 +152,11 @@ const chartOptions = computed(() => {
 </template>
 
 <style scoped>
+.pro-mark {
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.8;
+}
 .hint {
   font-size: 0.9rem;
   margin: 8px 0 16px;

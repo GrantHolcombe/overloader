@@ -5,6 +5,7 @@ import AppLoader from "./components/AppLoader.vue";
 import OutboxBanner from "./components/OutboxBanner.vue";
 import RestTimer from "./components/RestTimer.vue";
 import UpdateBanner from "./components/UpdateBanner.vue";
+import UpgradeDialog from "./components/UpgradeDialog.vue";
 import { api, sendQueued } from "./lib/api";
 import { flush, startOutbox } from "./lib/outbox";
 import { resumeRest } from "./lib/rest";
@@ -35,4 +36,5 @@ const showRestPill = computed(() => !!session.token && !/^\/exercise\/[^/]+$/.te
        keep the screen; those views watch their query. -->
   <RouterView :key="$route.path" />
   <AppLoader />
+  <UpgradeDialog />
 </template>

@@ -9,16 +9,19 @@ import AppModal from "../components/AppModal.vue";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import MuscleGroupRows from "../components/MuscleGroupRows.vue";
 import MuscleHeatCard from "../components/MuscleHeatCard.vue";
+import ProLocked from "../components/ProLocked.vue";
 import SummaryStats from "../components/SummaryStats.vue";
 import { track } from "../lib/loading";
 import { api, type Workout } from "../lib/api";
 import { dayKey, formatDay, formatShort } from "../lib/lifting";
+import { hasPro } from "../lib/pro";
 import { session } from "../lib/session";
 import { compact, groupRows } from "../lib/summary";
 import { byExercise, formatMinutes, nextStep, routineSteps, workoutStats } from "../lib/workout";
 
 const props = defineProps<{ id: number }>();
 const router = useRouter();
+const pro = computed(() => hasPro(session.user));
 const unit = computed(() => session.user?.unit ?? "lb");
 
 const workout = ref<Workout>();
@@ -129,7 +132,12 @@ async function ungroup() {
         </ol>
       </section>
 
-      <template v-if="workout.entries.length">
+      <ProLocked
+        v-if="workout.entries.length && !pro"
+        feature="Workout summary"
+        detail="Sets, reps, volume and duration for this workout, and which muscles it hit."
+      />
+      <template v-else-if="workout.entries.length">
         <SummaryStats label="Workout summary" :stats="statCards" />
         <!-- Same scope as this page: this workout's entries only. -->
         <MuscleHeatCard :entries="workout.entries" />

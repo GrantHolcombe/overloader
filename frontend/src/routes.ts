@@ -60,5 +60,16 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("./views/SettingsView.vue"),
     meta: { screen: "Settings", back: { parents: ["/"] } },
   },
+  {
+    path: "/pro",
+    component: () => import("./views/ProView.vue"),
+    // Opened from Settings, or from the upgrade dialog on whichever screen had the Pro feature.
+    meta: {
+      screen: "Go Pro",
+      back: {
+        parents: ["/settings", "/", "/routines", "/summary", "/workout/:id", "/exercise/:id/progress"],
+      },
+    },
+  },
   { path: "/:pathMatch(.*)*", redirect: "/" },
 ];

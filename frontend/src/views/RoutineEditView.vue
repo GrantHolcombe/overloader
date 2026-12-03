@@ -7,6 +7,7 @@ import { useRouter } from "vue-router";
 import ConfirmDialog from "../components/ConfirmDialog.vue";
 import { track } from "../lib/loading";
 import { api, type Exercise } from "../lib/api";
+import { askPro, needsPro } from "../lib/pro";
 import { matches } from "../lib/lifting";
 
 const props = defineProps<{ id: number | null }>();
@@ -68,7 +69,8 @@ async function save() {
     else await api.createRoutine(body);
     router.replace("/routines");
   } catch (e) {
-    error.value = (e as Error).message;
+    if (needsPro(e)) askPro("Routines");
+    else error.value = (e as Error).message;
   } finally {
     saving.value = false;
   }

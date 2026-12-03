@@ -128,6 +128,14 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   already names it (`.sr-only` keeps it for screen readers).
 - **Tap to edit:** history rows are buttons that open the edit dialog; the row's detail line
   says "tap to edit".
+- **Pro** (`lib/pro.ts`, Grant's Free/Pro split in ROADMAP.md): a free account never meets a
+  dead end or a nag screen. Tapping a Pro feature opens the one `UpgradeDialog.vue` ("Part of
+  Pro": what was tapped, the price, "Logging and your whole history stay free", focus on
+  **Not now**) via `askPro("Routines")`; a Pro section reached by its address shows
+  `ProLocked.vue` (a "Pro" tag, one line, "See Pro") in its place. Pro-only options stay visible
+  with " · Pro" after their label. The API's 402 opens the same dialog. Go Pro (`/pro`) puts the
+  auto-renewal terms directly under Subscribe and links Terms and Refunds; Settings > Plan shows
+  the plan in words and opens Stripe's portal for everything else (card, cancel, receipts).
 - **Feedback:** errors in `.error` with `role="alert"`; success as a short `.toast`
   (`role="status"`).
 - **Knowledge base pages** (`frontend/pages/`): plain HTML, no Vue, in the app's own tokens
