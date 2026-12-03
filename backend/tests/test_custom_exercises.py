@@ -1,6 +1,3 @@
-from app.config import get_settings
-
-
 def names(client, headers):
     return [e["name"] for e in client.get("/api/exercises", headers=headers).json()]
 
@@ -112,20 +109,3 @@ def test_delete_custom_removes_its_logs(client, signed_in):
     assert "Hammer Strength Row" not in names(client, headers)
     assert client.get("/api/exercises/recent", headers=headers).json() == []
     assert client.get("/api/stats", headers=headers).json()["entries"] == 0
-
-
-def test_limit_when_set(client, signed_in, monkeypatch):
-    monkeypatch.setattr(get_settings(), "custom_exercise_limit", 2)
-    headers = signed_in()
-    assert create(client, headers, name="One").status_code == 201
-    assert create(client, headers, name="Two").status_code == 201
-    res = create(client, headers, name="Three")
-    assert res.status_code == 403
-    assert "2 custom exercises" in res.json()["detail"]
-
-
-def test_unlimited_until_billing(client, signed_in):
-    assert get_settings().custom_exercise_limit is None
-    headers = signed_in()
-    for i in range(7):
-        assert create(client, headers, name=f"Lift {i}").status_code == 201

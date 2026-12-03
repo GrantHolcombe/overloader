@@ -15,6 +15,7 @@ from pydantic import (
     model_validator,
 )
 
+from app import plans
 from app.config import get_settings
 
 Unit = Literal["lb", "kg"]
@@ -47,6 +48,19 @@ class UserOut(BaseModel):
     plan_interval: Literal["month", "year"] | None = None
     plan_renews_at: datetime | None = None
     plan_cancel_at_period_end: bool = False
+
+    @computed_field
+    @property
+    def pro(self) -> bool:
+        """Whether Pro features are on: a Pro plan, or billing not switched on for this account
+        yet (everything stays open until then)."""
+        return plans.has_pro(self)
+
+    @computed_field
+    @property
+    def custom_exercise_limit(self) -> int | None:
+        """How many custom exercises this account can add and edit; null means no limit."""
+        return plans.custom_exercise_limit(self)
 
     @computed_field
     @property
