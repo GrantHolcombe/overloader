@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import CodeInput from "../components/CodeInput.vue";
 import { api } from "../lib/api";
+import { LEGAL } from "../lib/legal";
 import { signIn } from "../lib/session";
 
 const router = useRouter();
@@ -86,7 +87,11 @@ async function verify() {
       <button class="btn btn-primary btn-block" :disabled="busy || !email">
         {{ busy ? "Sending…" : "Email me a code" }}
       </button>
-      <p class="muted small">No password. We'll email you a 6-digit code.</p>
+      <p class="muted small">
+        No password. We'll email you a 6-digit code.
+        <!-- A real page, not an app route (pages/legal/), so a plain link. -->
+        <a :href="LEGAL.privacy">Privacy Policy</a>
+      </p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
 

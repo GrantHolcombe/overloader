@@ -9,6 +9,7 @@ import { useRoute, useRouter } from "vue-router";
 import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
 import { clearRest, formatClock, MAX_REST, MIN_REST, REST_PRESETS, restSecondsFor } from "../lib/rest";
+import { LEGAL } from "../lib/legal";
 import { planSummary, showsPlan } from "../lib/pro";
 import { session, setUser, signOut, type LogMode } from "../lib/session";
 
@@ -230,7 +231,10 @@ function leave() {
         <!-- A real page, not an app route (pages/help/), so a plain link. -->
         <a class="btn btn-block" href="/help/">How PumpMap works</a>
         <a class="btn btn-block" :href="`mailto:${SUPPORT_EMAIL}`">Email {{ SUPPORT_EMAIL }}</a>
-        <p class="muted small">Questions, bugs or ideas. A real person reads it.</p>
+        <p class="muted small">
+          Questions, bugs or ideas. A real person reads it.
+          <a :href="LEGAL.privacy">Privacy Policy</a>
+        </p>
       </div>
 
       <div class="card">

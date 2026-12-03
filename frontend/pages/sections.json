@@ -55,5 +55,29 @@
         "description": "What PumpMap stores about you, and how to get a copy or have it deleted."
       }
     ]
+  },
+  {
+    "id": "legal",
+    "title": "Legal",
+    "description": "How PumpMap handles your data, and the terms for using it and for Pro.",
+    "pages": [
+      {
+        "slug": "privacy",
+        "title": "Privacy Policy",
+        "description": "What PumpMap collects, why, who helps run it, and what you can ask us to do with your data."
+      },
+      {
+        "slug": "terms",
+        "title": "Terms of Service",
+        "description": "The agreement for using PumpMap and subscribing to Pro.",
+        "draft": true
+      },
+      {
+        "slug": "refunds",
+        "title": "Refunds and cancellation",
+        "description": "How cancelling Pro works, and when payments are refunded.",
+        "draft": true
+      }
+    ]
   }
 ]

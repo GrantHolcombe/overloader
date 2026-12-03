@@ -5,17 +5,9 @@ import { reactive } from "vue";
 import { ApiError } from "./api";
 import type { User } from "./session";
 
-export type Interval = "month" | "year";
+import { FREE_CUSTOM_EXERCISES, PRICES, price, type Interval } from "./prices";
 
-// What Stripe charges (prices with lookup keys pro_monthly and pro_yearly). Shown next to
-// Subscribe, so change them together with Stripe.
-export const PRICES: Record<Interval, { amount: number; label: string; per: string }> = {
-  month: { amount: 2.99, label: "Monthly", per: "month" },
-  year: { amount: 24, label: "Yearly", per: "year" },
-};
-
-const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-export const price = (i: Interval) => `${money(PRICES[i].amount)}/${PRICES[i].per}`;
+export { PRICES, price, type Interval };
 
 /** Yearly against twelve months of monthly, as a whole percent. */
 export const YEARLY_SAVING = Math.round((1 - PRICES.year.amount / (PRICES.month.amount * 12)) * 100);
@@ -33,7 +25,7 @@ export const PRO_FEATURES = [
   "Weekly training summary",
   "Workout summaries and the muscle heat map",
   "Routines: saved workouts you log in order",
-  "Unlimited custom exercises (Free has 5)",
+  `Unlimited custom exercises (Free has ${FREE_CUSTOM_EXERCISES})`,
 ];
 
 /** Pro features on? A session saved before plans existed has no `pro`: treat it as on, like the

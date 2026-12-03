@@ -1,0 +1,111 @@
+<h1>Privacy Policy</h1>
+<p class="meta">Effective {{privacyEffective}}</p>
+
+<p>{{appName}} ("we", "us") is a small app for logging strength training, run by
+{{operatorName}}. This policy explains what we collect, why, who helps us run the app, and what
+you can ask us to do with your data. Questions: <a href="mailto:{{supportEmail}}">{{supportEmail}}</a>.</p>
+
+<p>{{appName}} is offered only to people in {{countries}}, and the app isn't available from other
+countries.</p>
+
+<h2 id="what-we-collect">What we collect</h2>
+<ul>
+  <li><strong>Your account:</strong> your email address, when you signed up, and your settings
+    (weight unit, logging mode, rest timer, and Beta choices if you're a tester).</li>
+  <li><strong>What you log:</strong> the exercises you do, with each entry's weight, reps and sets
+    (or time, for cardio), the unit, and when you did it; the custom exercises, workouts and
+    routines you create. We use this only to show it back to you and to work out your charts,
+    records and summaries.</li>
+  <li><strong>Signing in:</strong> there are no passwords. To sign you in we email a 6-digit code
+    that works once, for {{signinCodeMinutes}} minutes. We store only a scrambled (hashed) form of
+    the code, with the time and the IP address that asked for it, to stop abuse; these records are
+    cleared once they're {{signinRecordDays}} day old.</li>
+  <li><strong>Email link clicks:</strong> links in emails we send through Resend pass through a
+    Resend address that records which link was clicked, with the time and the device and network
+    details your mail app sends (such as IP address and browser type), so we can see which emails
+    are useful. We don't record whether an email was opened.</li>
+  <li><strong>If you subscribe to Pro:</strong> your plan, its status, billing period and renewal
+    date, and the customer and subscription IDs that Stripe gives us. <strong>We never see or
+    store your card details.</strong> Stripe collects and holds them.</li>
+  <li><strong>Technical logs:</strong> when the app's servers handle a request they can write a
+    log line, which may include your user ID, what was asked for and the time. We use these only
+    to keep the app working and fix problems, and they're deleted after {{logRetentionDays}}
+    days.</li>
+</ul>
+<p>Apart from email link clicks, we don't use analytics, advertising or cross-site tracking tools,
+we don't use cookies, and we don't sell, rent or share your data for advertising.</p>
+
+<h2 id="health-information">Your training log and health information</h2>
+<p>Your log is a record of your physical activity, and some laws (for example Washington's My
+Health My Data Act) may treat information like it as consumer health data. Whether or not it is,
+we treat it with that care:</p>
+<ul>
+  <li>We collect only what you enter, only to provide the app to you: showing your history and
+    working out your charts, records and summaries.</li>
+  <li>We don't sell it, share it with anyone for advertising, or use it to draw conclusions about
+    your health. The only companies that handle it are the ones that host the app for us (listed
+    below), under contract and only to run {{appName}}.</li>
+  <li>We don't collect your location, body measurements, or anything from other apps or devices.</li>
+  <li>You can get a copy of it, or have it deleted, at any time (see
+    <a href="#your-rights">Your choices and rights</a>).</li>
+</ul>
+
+<h2 id="why">Why we use it</h2>
+<ul>
+  <li>To sign you in and keep your log tied to your account.</li>
+  <li>To save your log and show it back to you, with your charts, records and summaries.</li>
+  <li>To run Pro subscriptions: billing, renewals and receipts (sent by Stripe).</li>
+  <li>To keep the app secure and working, and to answer you when you contact us.</li>
+</ul>
+<p>We don't send newsletters or marketing emails. The only emails {{appName}} sends you are sign-in
+codes, and, if you subscribe, Stripe's receipts and billing notices.</p>
+
+<h2 id="who-helps">Who helps us run the app</h2>
+<p>These services process data for us, only as needed to provide the app:</p>
+<ul>
+  <li><strong>Amazon Web Services:</strong> runs the app's servers and keeps the technical logs
+    (United States).</li>
+  <li><strong>Neon:</strong> our database, which holds your account and log (United States).</li>
+  <li><strong>Cloudflare:</strong> delivers the app securely. It sees your IP address to route
+    requests, and uses it to tell which country you're in, because the app is only offered in
+    {{countries}}.</li>
+  <li><strong>Resend:</strong> sends our emails, such as sign-in codes (your email address and
+    the code), and records clicks on links in them (stored by Resend).</li>
+  <li><strong>Stripe:</strong> payments for Pro. Stripe handles your card details under its own
+    privacy policy.</li>
+</ul>
+<p>We may also disclose information if the law requires it.</p>
+
+<h2 id="your-device">On your device</h2>
+<p>To keep you signed in, the app stores a sign-in token and your basic account details on your
+device. The token lasts {{tokenDays}} days. The app also keeps entries waiting to sync (when you
+log without signal), a running rest timer, a few display choices, and copies of what you've
+viewed so it opens without signal. Signing out removes the sign-in and the cached copies. Stripe's
+checkout and billing pages may set their own cookies.</p>
+
+<h2 id="retention">How long we keep it</h2>
+<p>We keep your account and log for as long as you have an account. When you ask us to delete your
+account, we delete it and everything in it (your log, custom exercises, workouts and routines),
+and cancel any Pro subscription. Technical logs are deleted automatically after
+{{logRetentionDays}} days. Stripe keeps payment records as its own legal obligations require.</p>
+
+<h2 id="your-rights">Your choices and rights</h2>
+<p>You can edit or delete any entry in the app at any time. To get a copy of your data, correct
+it, or have your account deleted, email <a href="mailto:{{supportEmail}}">{{supportEmail}}</a>
+from the address you sign in with, and we'll respond within 30 days. Depending on where you live
+(for example California or Washington), you may have more rights under local law, such as
+knowing who your data was shared with, and we'll honour them.</p>
+
+<h2 id="security">Security</h2>
+<p>Data travels over encrypted connections. There are no passwords to leak, sign-in codes are
+stored only in hashed form, and every request is checked so you can only see and change your own
+data. The app's servers reach the database with an account that can only do what the app needs.
+No system is perfectly secure, but we work to protect yours.</p>
+
+<h2 id="children">Children</h2>
+<p>{{appName}} isn't meant for children under {{minimumAge}}, and we don't knowingly collect
+their data. If you think a child has given us data, contact us and we'll delete it.</p>
+
+<h2 id="changes">Changes</h2>
+<p>If we change this policy, we'll update the date at the top and, for significant changes, let
+you know in the app or by email before they take effect.</p>

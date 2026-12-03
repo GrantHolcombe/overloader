@@ -139,21 +139,21 @@ digital subscriptions sold inside a store app. As a PWA, Stripe is fine.
 
 ## Legal (needed before Pro or real users)
 
-Port Setups.Bike's `legal/` setup (HTML templates filled from one `site.config.json`; any `TODO`
-value fails the build) for:
-- **Terms of Service**, including an exercise-risk / not-medical-advice disclaimer and
-  subscription terms (auto-renewal, cancel anytime in the portal).
-- **Privacy Policy**: what's stored (email, lifting logs, IP addresses for rate limits and
-  logs), the processors (Neon, Resend, Stripe, the API host, Cloudflare), retention, export and
-  deletion, minimum age 13. Check whether workout logs count as *consumer health data* under
-  state laws such as Washington's My Health My Data Act, which has its own consent and
-  privacy-policy rules.
-- **Refunds and cancellation**, plus the auto-renewal disclosure shown next to the Subscribe
-  button (California's automatic renewal law requires clear terms and online cancellation).
-- A support email on the app's domain.
-
-These are drafts for Grant's review, not legal advice; a template service or a lawyer's pass is
-worth it before charging money.
+Built 2026-12-03 as static pages (`frontend/pages/legal/`), ported from Setups.Bike's:
+- [x] **Privacy Policy** (live): what's stored, processors (AWS, Neon, Cloudflare, Resend,
+  Stripe), retention, export and deletion by email, minimum age 13, email click tracking, and a
+  section treating the training log as possible *consumer health data* (Washington's My Health My
+  Data Act): collected only to provide the app, never sold or used for ads.
+- [ ] **Terms of Service** and **Refunds and cancellation** (drafts, marked "not in effect"):
+  exercise-risk / not-medical-advice, subscriptions (auto-renewal, cancel in the portal, 30 days'
+  notice of price changes), the 14-day yearly refund window. Finalize after the Managed Payments
+  vs Stripe Tax decision (who the seller is changes the payment and refund sections) and the free
+  trial question, then remove `"draft"` in `pages/sections.json` and set their effective date.
+- [x] North America only (US, Canada, Mexico) in the Cloudflare Worker, as on Setups.Bike, until
+  GDPR is covered.
+- [ ] Before charging real money: consider a lawyer's or template service's pass over the Terms,
+  and check whether the Washington law needs a separate, homepage-linked consumer health data
+  policy.
 
 ## Scaffolding defaults (reviewed 2026-11-26)
 

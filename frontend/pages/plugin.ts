@@ -1,13 +1,14 @@
 // The Vite plugin for the static pages (the knowledge base at /help/, the legal pages later):
 // served on request in dev, so an edit shows on reload; written into dist/ at build, with
 // sitemap.xml. A placeholder or broken link fails both (see render.ts).
+import fs from "node:fs";
 import path from "node:path";
 import { runnerImport, type Plugin } from "vite";
 import { buildFromDisk, sitemap, type BuiltPage, type Values } from "./render.ts";
-import { codeValues } from "./values.ts";
+import { codeValues, planValues, serverValues } from "./values.ts";
 
 /** Paths the pages own; the PWA's service worker must not answer them with the app shell. */
-export const STATIC_PAGES = /^\/help(\/|$)/;
+export const STATIC_PAGES = /^\/(help|legal)(\/|$)/;
 
 export function staticPages({ root, siteUrl }: { root: string; siteUrl: string }): Plugin {
   // The app's modules, loaded through Vite (they import each other without file extensions,
@@ -16,11 +17,19 @@ export function staticPages({ root, siteUrl }: { root: string; siteUrl: string }
   const loadValues = () =>
     (values ??= (async () => {
       const options = { configFile: false as const, root, logLevel: "silent" as const };
-      const [summary, rest] = await Promise.all([
+      const [summary, rest, prices] = await Promise.all([
         runnerImport<typeof import("../src/lib/summary.ts")>(path.join(root, "src/lib/summary.ts"), options),
         runnerImport<typeof import("../src/lib/rest.ts")>(path.join(root, "src/lib/rest.ts"), options),
+        runnerImport<typeof import("../src/lib/prices.ts")>(path.join(root, "src/lib/prices.ts"), options),
       ]);
-      return { siteUrl, ...codeValues(summary.module, rest.module) };
+      const plans = planValues(prices.module);
+      const repo = (file: string) => fs.readFileSync(path.join(root, "..", file), "utf8");
+      return {
+        siteUrl,
+        ...codeValues(summary.module, rest.module),
+        ...plans,
+        ...serverValues(repo, plans.freeCustomExercises!),
+      };
     })());
   const build = async (): Promise<BuiltPage[]> => buildFromDisk(root, await loadValues());
 
