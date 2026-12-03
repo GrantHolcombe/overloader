@@ -16,7 +16,8 @@ import {
   tokensFrom,
   type Section,
 } from "./render";
-import { codeValues } from "./values";
+import * as prices from "../src/lib/prices";
+import { codeValues, planValues, serverValues } from "./values";
 
 const frontend = path.join(import.meta.dirname, "..");
 const values = { appName: "PumpMap", siteUrl: "https://pumpmap.app", supportEmail: "support@pumpmap.app" };
@@ -94,6 +95,20 @@ describe("the pages", () => {
     expect(xml).toContain("<loc>https://pumpmap.app/help/b/</loc>");
   });
 
+  it("marks a draft as not in effect, keeps it out of search and the sitemap", () => {
+    const draftSection: Section = { ...section, pages: [section.pages[0]!, { ...section.pages[1]!, draft: true }] };
+    const built = renderPages([draftSection], (_, slug) => (slug === "a" ? "<h1>A</h1>" : "<h1>B</h1>"), values, tokens);
+    const [index, a, b] = built;
+    expect(b!.html).toContain("<strong>Draft.</strong> This isn't in effect yet.");
+    expect(b!.html).toContain('<meta name="robots" content="noindex" />');
+    expect(a!.html).not.toContain("noindex");
+    expect(a!.html).not.toContain("Draft.");
+    expect(index!.html).toContain("<strong>Page B (draft)</strong>");
+    const xml = sitemap(built, "https://pumpmap.app");
+    expect(xml).toContain("/help/a/");
+    expect(xml).not.toContain("/help/b/");
+  });
+
   it("takes the colors from the app's stylesheet", () => {
     const css = fs.readFileSync(path.join(frontend, "src", "style.css"), "utf8");
     const t = tokensFrom(css);
@@ -105,7 +120,14 @@ describe("the pages", () => {
 
 describe("the knowledge base as written", () => {
   // The real articles, with the same values from the code that the build uses.
-  const built = buildFromDisk(frontend, { siteUrl: "https://pumpmap.app", ...codeValues(summary, rest) });
+  const repo = (file: string) => fs.readFileSync(path.join(frontend, "..", file), "utf8");
+  const plans = planValues(prices);
+  const built = buildFromDisk(frontend, {
+    siteUrl: "https://pumpmap.app",
+    ...codeValues(summary, rest),
+    ...plans,
+    ...serverValues(repo, plans.freeCustomExercises!),
+  });
 
   it("builds with no placeholders or broken links", () => {
     expect(built.length).toBeGreaterThan(5);
@@ -153,5 +175,80 @@ describe("the knowledge base as written", () => {
     expect(quickWeights({ equipment: "Barbell", muscle_group: "Chest" }, "lb", history, "scaled")).toEqual([125, 130, 135, 150]);
     expect(quickWeights({ equipment: "Barbell", muscle_group: "Chest" }, "lb", [], "scaled")).toEqual([45, 65, 95, 135]);
     expect(quickWeights({ equipment: "Dumbbell", muscle_group: "Arms" }, "lb", [], "scaled")).toEqual([10, 15, 20, 25]);
+  });
+});
+
+describe("facts the legal pages take from the code", () => {
+  const source: Record<string, string> = {
+    "backend/app/plans.py": "FREE_CUSTOM_EXERCISES = 5\n",
+    "backend/app/auth.py":
+      "CODE_MINUTES = 10\n    db.execute(delete(c).where(c.created_at < now - timedelta(days=1)))",
+    "backend/app/config.py": "    token_days: int = 30",
+    "infra/api.yaml": "      RetentionInDays: 30",
+  };
+  const read = (file: string) => source[file] ?? "";
+
+  it("reads the server's numbers from its source", () => {
+    expect(serverValues(read, "5")).toEqual({
+      signinCodeMinutes: "10",
+      signinRecordDays: "1",
+      tokenDays: "30",
+      logRetentionDays: "30",
+    });
+    expect(planValues(prices)).toEqual({ proMonthlyPrice: "$2.99", proYearlyPrice: "$24", freeCustomExercises: "5" });
+  });
+
+  it("stops the build when the app and the API disagree on the Free limit", () => {
+    expect(() => serverValues(read, "3")).toThrow("3 in src/lib/prices.ts but 5 in backend/app/plans.py");
+  });
+
+  it("stops the build when a fact can't be found any more, instead of quoting a stale one", () => {
+    const moved = (file: string) => (file === "infra/api.yaml" ? "RetentionInDays: !Ref Days" : read(file));
+    expect(() => serverValues(moved, "5")).toThrow("log retention in infra/api.yaml");
+  });
+});
+
+describe("the legal pages as written", () => {
+  const repo = (file: string) => fs.readFileSync(path.join(frontend, "..", file), "utf8");
+  const plans = planValues(prices);
+  const built = buildFromDisk(frontend, {
+    siteUrl: "https://pumpmap.app",
+    ...codeValues(summary, rest),
+    ...plans,
+    ...serverValues(repo, plans.freeCustomExercises!),
+  });
+  const page = (url: string) => built.find((p) => p.url === url)!;
+
+  it("publishes the Privacy Policy; Terms and Refunds stay drafts", () => {
+    expect(page("/legal/privacy/").html).not.toContain("noindex");
+    expect(page("/legal/terms/").html).toContain("<strong>Draft.</strong>");
+    expect(page("/legal/refunds/").html).toContain("<strong>Draft.</strong>");
+    const xml = sitemap(built, "https://pumpmap.app");
+    expect(xml).toContain("/legal/privacy/");
+    expect(xml).not.toContain("/legal/terms/");
+  });
+
+  it("quotes what the server actually does", () => {
+    const privacy = page("/legal/privacy/").html;
+    expect(privacy).toMatch(/works once, for 10 minutes/);
+    expect(privacy).toMatch(/cleared once they're 1 day old/);
+    expect(privacy).toMatch(/deleted after 30\s+days/);
+    expect(privacy).toContain("The token lasts 30 days.");
+  });
+
+  it("quotes the app's prices and Free limit", () => {
+    const terms = page("/legal/terms/").html;
+    expect(terms).toContain("$2.99 per month or $24 per year");
+    expect(terms).toContain("up to 5 custom exercises");
+    expect(page("/legal/refunds/").html).toContain("Yearly plan ($24 per year)");
+  });
+
+  it("names the same countries the Cloudflare Worker lets in", () => {
+    const worker = repo("cloudflare/edge/worker.js");
+    const allowed = /ALLOWED_COUNTRIES = new Set\(\[([^\]]*)\]\)/.exec(worker)?.[1];
+    expect(allowed?.replace(/\s/g, "")).toBe('"US","CA","MX"');
+    const config = JSON.parse(fs.readFileSync(path.join(frontend, "pages", "site.config.json"), "utf8"));
+    expect(config.countries).toBe("the United States, Canada and Mexico");
+    expect(page("/legal/privacy/").html).toContain("offered only to people in the United States, Canada and Mexico");
   });
 });

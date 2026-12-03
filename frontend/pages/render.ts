@@ -22,6 +22,9 @@ export interface PageMeta {
   title: string;
   /** One sentence: the section index lists it, and search results and link previews show it. */
   description: string;
+  /** Written but not in effect (the Terms before launch): a banner says so, search engines are
+   *  asked not to index it, and it's left out of sitemap.xml. */
+  draft?: boolean;
 }
 
 export interface Section {
@@ -40,6 +43,7 @@ export interface BuiltPage {
   /** Its address, e.g. "/help/acute-load/". */
   url: string;
   html: string;
+  draft?: boolean;
 }
 
 export class PagesError extends Error {}
@@ -128,6 +132,8 @@ a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-
 strong { color: var(--text); }
 code, .math { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; background: var(--surface-2); border-radius: 6px; padding: 1px 6px; }
 .math { display: block; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
+.meta { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 8px; }
+.draft { border-color: var(--accent); }
 .note { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; margin: 14px 0; }
 table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.95rem; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
@@ -142,6 +148,7 @@ footer a { color: var(--text-muted); }
 `;
 
 interface LayoutArgs {
+  draft?: boolean;
   title: string;
   description: string;
   url: string;
@@ -151,7 +158,13 @@ interface LayoutArgs {
   tokens: string;
 }
 
-function layout({ title, description, url, section, body, values, tokens }: LayoutArgs): string {
+const DRAFT_NOTE = `<p class="note draft"><strong>Draft.</strong> This isn't in effect yet. It's
+published so it can be reviewed, and will get an effective date when it takes effect.</p>
+`;
+const NOINDEX = `
+  <meta name="robots" content="noindex" />`;
+
+function layout({ draft, title, description, url, section, body, values, tokens }: LayoutArgs): string {
   const site = values.siteUrl!.replace(/\/$/, "");
   const app = escapeHtml(values.appName!);
   const isIndex = url === `/${section.id}/`;
@@ -167,7 +180,7 @@ function layout({ title, description, url, section, body, values, tokens }: Layo
   <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
   <title>${escapeHtml(title)} · ${app}</title>
-  <meta name="description" content="${escapeHtml(description)}" />
+  <meta name="description" content="${escapeHtml(description)}" />${draft ? NOINDEX : ""}
   <link rel="canonical" href="${site}${url}" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
@@ -190,7 +203,7 @@ ${CSS}
       ${isIndex ? "" : `<a class="crumb" href="/${section.id}/">${escapeHtml(section.title)}</a>`}
     </header>
     <main>
-${body}
+${draft ? DRAFT_NOTE : ""}${body}
     </main>
     <footer>
       <nav aria-label="${escapeHtml(section.title)}">
@@ -208,7 +221,7 @@ function indexBody(section: Section): string {
   const items = section.pages
     .map(
       (p) =>
-        `  <li><a href="/${section.id}/${p.slug}/"><strong>${escapeHtml(p.title)}</strong><span>${escapeHtml(p.description)}</span></a></li>`,
+        `  <li><a href="/${section.id}/${p.slug}/"><strong>${escapeHtml(p.title)}${p.draft ? " (draft)" : ""}</strong><span>${escapeHtml(p.description)}</span></a></li>`,
     )
     .join("\n");
   return `<h1>${escapeHtml(section.title)}</h1>
@@ -242,7 +255,8 @@ export function renderPages(
       pages.push({
         file: `${section.id}/${meta.slug}/index.html`,
         url: pageUrl,
-        html: layout({ title: meta.title, description: meta.description, url: pageUrl, section, body, values, tokens }),
+        draft: meta.draft,
+        html: layout({ draft: meta.draft, title: meta.title, description: meta.description, url: pageUrl, section, body, values, tokens }),
       });
     }
   }
@@ -253,7 +267,7 @@ export function renderPages(
 /** sitemap.xml: the app's front page and every static page. */
 export function sitemap(pages: BuiltPage[], siteUrl: string): string {
   const site = siteUrl.replace(/\/$/, "");
-  const urls = ["/", ...pages.map((p) => p.url)].map((u) => `  <url><loc>${site}${u}</loc></url>`).join("\n");
+  const urls = ["/", ...pages.filter((p) => !p.draft).map((p) => p.url)].map((u) => `  <url><loc>${site}${u}</loc></url>`).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }
 

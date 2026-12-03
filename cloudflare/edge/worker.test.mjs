@@ -49,3 +49,41 @@ assert.equal(r.status, 301); assert.equal(r.headers.get("location"), "https://pu
 r = await worker.fetch(req("/api/health"), { SITE_ORIGIN: env.SITE_ORIGIN });
 assert.equal(r.status, 503);
 console.log("worker routing: all checks pass");
+
+// North America only: others get the blocked page (or a JSON 403 from the API), except the legal
+// pages, crawlers, and Stripe's webhook, which must always get through.
+const from = (country, path, opts = {}) => {
+  const request = req(path, opts);
+  Object.defineProperty(request, "cf", { value: { country } });
+  return request;
+};
+for (const country of ["US", "CA", "MX", "XX"]) {
+  r = await worker.fetch(from(country, "/"), env);
+  assert.equal(r.status, 200, country);
+}
+r = await worker.fetch(from("DE", "/"), env);
+assert.equal(r.status, 403);
+assert.match(await r.text(), /isn't available in your country yet/);
+assert.equal(r.headers.get("x-robots-tag"), "noindex");
+r = await worker.fetch(from("GB", "/exercise/56"), env);
+assert.equal(r.status, 403);
+const before = calls.length;
+r = await worker.fetch(from("FR", "/api/auth/request-code", { method: "POST", body: "{}" }), env);
+assert.equal(r.status, 403);
+assert.equal((await r.json()).detail, "PumpMap isn't available in your country yet.");
+assert.equal(calls.length, before); // never reached the API
+r = await worker.fetch(from("IE", "/api/billing/webhook", { method: "POST", body: "{}" }), env);
+assert.equal(r.status, 200); // Stripe, from wherever its servers are
+assert.equal(calls.at(-1).url, "https://fn.lambda-url.us-west-2.on.aws/api/billing/webhook");
+r = await worker.fetch(from("DE", "/api/billing/webhooks"), env);
+assert.equal(r.status, 403); // only the exact path
+for (const path of ["/legal/privacy/", "/legal/", "/robots.txt", "/favicon.svg", "/og-image.png"]) {
+  r = await worker.fetch(from("DE", path), env);
+  assert.notEqual(r.status, 403, path);
+}
+r = await worker.fetch(from("DE", "/help/"), env);
+assert.equal(r.status, 403);
+r = await worker.fetch(from("DE", "/", { headers: { "user-agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" } }), env);
+assert.equal(r.status, 200);
+r = await worker.fetch(from("T1", "/"), env);
+assert.equal(r.status, 403); // Tor counts as outside

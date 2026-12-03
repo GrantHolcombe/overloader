@@ -1,5 +1,5 @@
-// Where the legal pages will live (static pages, frontend/pages/; the Terms and Privacy card
-// writes them). Linked from Go Pro now; billing stays off for everyone but Grant until they exist.
+// The legal pages (static pages in frontend/pages/legal/, built with the app). Linked from sign-in,
+// Settings and Go Pro. Terms and Refunds are drafts until launch (see pages/sections.json).
 export const LEGAL = {
   terms: "/legal/terms/",
   privacy: "/legal/privacy/",

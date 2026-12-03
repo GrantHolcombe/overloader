@@ -1,9 +1,48 @@
 // Numbers the articles quote ({{freshnessStep}}, {{restDefault}}, ...), taken from the app's own
 // code so an article can't drift from what the app does. The plugin (plugin.ts) loads the modules
 // through Vite; the tests pass them in directly.
+import type * as Prices from "../src/lib/prices.ts";
 import type * as Rest from "../src/lib/rest.ts";
 import type * as Summary from "../src/lib/summary.ts";
-import type { Values } from "./render.ts";
+import { PagesError, type Values } from "./render.ts";
+
+type PriceValues = Pick<typeof Prices, "PRICES" | "FREE_CUSTOM_EXERCISES" | "money">;
+
+/** Prices and the Free limit, as the Terms and Refunds quote them. */
+export function planValues(prices: PriceValues): Values {
+  return {
+    proMonthlyPrice: prices.money(prices.PRICES.month.amount),
+    proYearlyPrice: prices.money(prices.PRICES.year.amount),
+    freeCustomExercises: String(prices.FREE_CUSTOM_EXERCISES),
+  };
+}
+
+/**
+ * Facts the Privacy Policy and Terms state about the server, read from its source (paths from the
+ * repo root), so a change there can't leave a page saying something else. A pattern that no
+ * longer matches stops the build: fix the pattern here, and check the page still tells the truth.
+ * The Free limit must be the same in the app and the API.
+ */
+export function serverValues(read: (file: string) => string, freeCustomExercises: string): Values {
+  const grab = (file: string, pattern: RegExp, what: string) => {
+    const found = pattern.exec(read(file))?.[1];
+    if (!found) throw new PagesError(`Couldn't find ${what} in ${file}; update pages/values.ts`);
+    return found;
+  };
+  const apiLimit = grab("backend/app/plans.py", /^FREE_CUSTOM_EXERCISES = (\d+)/m, "FREE_CUSTOM_EXERCISES");
+  if (apiLimit !== freeCustomExercises) {
+    throw new PagesError(
+      `Free custom exercises: ${freeCustomExercises} in src/lib/prices.ts but ${apiLimit} in backend/app/plans.py`,
+    );
+  }
+  return {
+    signinCodeMinutes: grab("backend/app/auth.py", /^CODE_MINUTES = (\d+)/m, "CODE_MINUTES"),
+    // Sign-in code records (hashed code, time, requesting IP) are cleared once a day old.
+    signinRecordDays: grab("backend/app/auth.py", /delete\(c\)\.where\(c\.created_at < now - timedelta\(days=(\d+)\)\)/, "the sign-in record cleanup"),
+    tokenDays: grab("backend/app/config.py", /token_days: int = (\d+)/, "token_days"),
+    logRetentionDays: grab("infra/api.yaml", /RetentionInDays: (\d+)/, "the log retention"),
+  };
+}
 
 type SummaryValues = Pick<typeof Summary, "freshness" | "FRESHNESS_STEP">;
 type RestValues = Pick<

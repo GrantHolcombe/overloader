@@ -1,5 +1,11 @@
 {
-  "_readme": "Values the static pages (pages/) fill in as {{key}}. Edit here; a value left empty or TODO stops the build, so placeholders never go live. siteUrl and the numbers taken from the app's code (freshnessStep, ...) come from vite.config.ts. The legal pages will add their own values here (operator, governing state, effective date, ...).",
+  "_readme": "Values the static pages (pages/) fill in as {{key}}. Edit here; a value left empty or TODO stops the build, so placeholders never go live. siteUrl, prices, the Free limit and facts about the server (sign-in code lifetime, log retention, ...) come from the code through pages/values.ts, so they can't be set here.",
   "appName": "PumpMap",
-  "supportEmail": "support@pumpmap.app"
+  "supportEmail": "support@pumpmap.app",
+  "operatorName": "Grant Holcombe",
+  "countries": "the United States, Canada and Mexico",
+  "governingState": "California",
+  "privacyEffective": "December 3, 2026",
+  "minimumAge": "13",
+  "annualRefundWindowDays": "14"
 }

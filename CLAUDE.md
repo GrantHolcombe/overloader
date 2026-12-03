@@ -63,6 +63,18 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   id or a broken link fails the build. They're files in S3, not app routes: the service worker's
   `navigateFallbackDenylist` must include them. When a feature changes how something works,
   update its article in the same change (see the style guide).
+- **Legal pages** (`frontend/pages/legal/`, Grant 2026-12-03): the Privacy Policy is live; the
+  Terms and Refunds are drafts (`"draft": true` in `pages/sections.json`: a "not in effect"
+  banner, noindex, out of the sitemap) until the tax / merchant-of-record decision before launch.
+  Keep them true in the same change as the code (the PR template asks): anything that alters
+  what data is collected or kept, who processes it, the emails sent (marketing, tracking), Free
+  vs Pro, prices, billing, refunds or the countries served updates the page and its effective
+  date. Numbers they quote come from the code (`pages/values.ts`: prices and the Free limit from
+  `src/lib/prices.ts`, sign-in and log retention read from the backend and `infra/` source), and
+  the build fails if one can't be found or the app and API disagree on the Free limit.
+- **North America only** (Grant, 2026-12-03, as on Setups.Bike): the `pumpmap-edge` Worker
+  refuses visitors outside the US, Canada and Mexico (`geoBlock`), except the legal pages,
+  crawlers and Stripe's webhook. The policies say the same, and `render.test.ts` checks they match.
 - **Navigation** (Grant, 2026-12-02): every screen is in `frontend/src/routes.ts` with
   `meta.screen` and `meta.back` (the screens its Back may return to). Back means "up a level"
   and only uses the shared `BackButton` (`lib/back.ts`); never write a screen's own Back.
