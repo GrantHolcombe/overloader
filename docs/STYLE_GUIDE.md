@@ -143,11 +143,18 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   (`role="status"`).
 - **Landing page** (`frontend/pages/landing.html`, signed out at `/`): the app's tokens, and the
   one place that isn't a phone screen. On a phone it's the app's 560px column: a big headline,
-  one muted lead line, one primary **Get started** (again at the end), then a box per feature
-  with a "how it works" link into the knowledge base. From 900px (Grant, 2026-12-03: "more like
-  a marketing site") it widens to 1120px: a sticky top bar (How it works, Sign in, Get started),
-  the pitch beside the screenshot, full-width `--surface` bands, features in two columns (four
-  from 1100px), the week screenshot beside its text, and a centered closing call to action. Screenshots are real screens in a rounded frame, light and
+  one muted lead line, one primary **Get started** (again at the end), then a box per feature.
+  From 900px (Grant, 2026-12-03: "more like a marketing site") it widens to 1120px: a sticky top
+  bar (How it works, Sign in, Get started), the pitch beside the screenshots, full-width
+  `--surface` bands, features in three columns, and a centered closing call to action.
+  - **Hero slideshow** (Grant, 2026-12-03): the screenshots take turns in the hero, each with its
+    own heading, line and link, fading every 6 s; pill buttons under it pick one (accent when
+    showing). It holds still under the pointer or keyboard focus and never moves by itself with
+    reduced motion (`startSlideshow` in `src/lib/landing.ts`). On desktop the screenshot is
+    sized to the window's height so the caption and buttons stay above the fold.
+  - **"How it works" links always go on their own line** under the text (`.landing-more`), never
+    at the end of a sentence (Grant: the new line gives good separation). In a row of boxes
+    they line up along the bottom. Screenshots are real screens in a rounded frame, light and
   dark through `<picture>`, with alt text that says what the screen shows. Plain words, no
   superlatives.
 - **Knowledge base pages** (`frontend/pages/`): plain HTML, no Vue, in the app's own tokens

@@ -75,7 +75,8 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   link-checked like the other pages, so search engines and link previews read it. An inline
   script in `index.html` hides it before the first paint for anyone signed in or at any other
   address (`html.in-app`); `src/lib/landing.ts` and `App.vue` keep that right afterwards, make its
-  `data-app-link` links move within the app, and wire its install button. Styles are the
+  `data-app-link` links move within the app, wire its install button, and run the hero's
+  slideshow of screenshots. Styles are the
   `.landing` rules in `src/style.css`. Its screenshots (`public/landing/`, light and dark) come
   from the real app with made-up data: `npm run landing:shots` in `frontend/` (same test
   database as e2e); look at them before committing. When a feature it describes changes, update

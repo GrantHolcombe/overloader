@@ -2,9 +2,10 @@
      (pages/plugin.ts), so it's plain HTML that search engines and link previews can read; styled
      by the .landing rules in src/style.css (one column on a phone, a marketing layout from 900px).
      Placeholder values come from pages/site.config.json and the code (pages/values.ts), as in the
-     other pages. Links marked data-app-link go to an app screen without a reload, and the
-     [data-install] button is wired by App.vue (hidden where installing doesn't work).
-     Screenshots: public/landing/, made by `npm run landing:shots`. -->
+     other pages. Wired by App.vue through src/lib/landing.ts: links marked data-app-link go to an
+     app screen without a reload, the [data-install] button installs (hidden where that doesn't
+     work), and the hero's slideshow ([data-slides]) cycles its screens. Without a script the first
+     screen shows. Screenshots: public/landing/, made by `npm run landing:shots`. -->
 <div id="landing" class="landing">
   <header class="landing-top">
     <div class="landing-wrap">
@@ -31,10 +32,43 @@
             <p class="landing-note">Free. Sign in with your email; there's no password.</p>
           </div>
         </div>
-        <picture class="landing-shot">
-          <source srcset="/landing/log-dark.webp" media="(prefers-color-scheme: dark)" />
-          <img src="/landing/log-light.webp" width="390" height="760" alt="Logging bench press: last time was 135 lb for 8 reps and 3 sets; with 140 picked, a note says it would be a new PR." />
-        </picture>
+
+        <div class="landing-show" data-slides aria-roledescription="slideshow" aria-label="The app">
+          <div class="landing-slides">
+            <figure class="landing-slide is-active" id="slide-last-time" data-slide>
+              <picture class="landing-shot">
+                <source srcset="/landing/log-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="/landing/log-light.webp" width="390" height="760" alt="Logging bench press: last time was 135 lb for 8 reps and 3 sets; with 140 picked, a note says it would be a new PR." />
+              </picture>
+              <figcaption>
+                <h2 id="beat-last-time">Know if you beat last time</h2>
+                <p>
+                  Last time's numbers are filled in. As you change them, a note says whether you'd
+                  beat, match or fall short of last time, and new records get a PR badge.
+                </p>
+                <p class="landing-more"><a href="/help/records/">How records work</a></p>
+              </figcaption>
+            </figure>
+            <figure class="landing-slide" id="slide-your-week" data-slide>
+              <picture class="landing-shot">
+                <source srcset="/landing/week-dark.webp" media="(prefers-color-scheme: dark)" />
+                <img src="/landing/week-light.webp" width="390" height="760" alt="The week summary: days trained, sets, volume and exercises, and a body outline shaded by muscle group." />
+              </picture>
+              <figcaption>
+                <h2 id="your-week">See your week</h2>
+                <p>
+                  Days trained, sets and volume against the week before, and a body map shaded by
+                  what you've trained lately, so a skipped muscle group stands out.
+                </p>
+                <p class="landing-more"><a href="/help/acute-load/">How the shading works</a></p>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="landing-picker" role="group" aria-label="Show a screen" hidden>
+            <button type="button" data-slide-to="0" aria-controls="slide-last-time" aria-pressed="true">Last time</button>
+            <button type="button" data-slide-to="1" aria-controls="slide-your-week" aria-pressed="false">Your week</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -49,50 +83,29 @@
               number with big + and − buttons or tap a suggested weight, then Log it. Built for one
               thumb between sets.
             </p>
-          </article>
-          <article>
-            <h3 id="beat-last-time">Know if you beat last time</h3>
-            <p>
-              As you set the numbers, a note says whether they beat, match or fall short of last
-              time. New personal records get a PR badge. <a href="/help/records/">How records work</a>
-            </p>
+            <p class="landing-more"><a href="/help/quick-pick-weights/">Quick-pick weights</a></p>
           </article>
           <article>
             <h3 id="routines">Workouts and routines</h3>
             <p>
               Group a day's exercises into a workout, and save the ones you repeat as a routine to
-              log in order. <a href="/help/workouts-and-routines/">More on workouts</a>
+              log in order.
             </p>
+            <p class="landing-more"><a href="/help/workouts-and-routines/">More on workouts</a></p>
           </article>
           <article>
             <h3 id="offline">Works with no signal</h3>
             <p>
               Basement gym, dead zone: logs are saved on your phone and sync once you're back
-              online, never twice. <a href="/help/offline/">Logging without signal</a>
+              online, never twice.
             </p>
+            <p class="landing-more"><a href="/help/offline/">Logging without signal</a></p>
           </article>
         </div>
       </div>
     </section>
 
-    <section class="landing-split" aria-labelledby="your-week">
-      <div class="landing-wrap">
-        <picture class="landing-shot">
-          <source srcset="/landing/week-dark.webp" media="(prefers-color-scheme: dark)" />
-          <img src="/landing/week-light.webp" width="390" height="760" loading="lazy" alt="The week summary: days trained, sets, volume and exercises, and a body outline shaded by muscle group." />
-        </picture>
-        <div>
-          <h2 id="your-week" class="landing-section-title">See your week</h2>
-          <p class="landing-lead">
-            A weekly summary of days trained, sets and volume, compared with the week before, and
-            a body map shaded by what you've trained lately, so a skipped muscle group stands out.
-          </p>
-          <p><a href="/help/acute-load/">How the shading works</a></p>
-        </div>
-      </div>
-    </section>
-
-    <section class="landing-band" aria-label="Installing and privacy">
+    <section class="landing-pair-section" aria-label="Installing and privacy">
       <div class="landing-wrap landing-pair">
         <article>
           <h2 id="install">Install it like an app</h2>
@@ -105,19 +118,20 @@
             <li><strong>Android:</strong> in Chrome, open the menu, then Install app.</li>
           </ul>
           <button type="button" class="btn btn-block" data-install hidden>Install {{appName}}</button>
-          <p><a href="/help/install/">Installing and updates</a></p>
+          <p class="landing-more"><a href="/help/install/">Installing and updates</a></p>
         </article>
         <article>
           <h2 id="your-data">Your log is yours</h2>
           <p>
             Your training log is never sold or used for ads. Download it or delete your account
-            anytime in Settings. <a href="/legal/privacy/#health-information">Privacy Policy</a>
+            anytime in Settings.
           </p>
+          <p class="landing-more"><a href="/legal/privacy/#health-information">Privacy Policy</a></p>
         </article>
       </div>
     </section>
 
-    <section class="landing-end" aria-labelledby="start">
+    <section class="landing-end landing-band" aria-labelledby="start">
       <div class="landing-wrap">
         <h2 id="start" class="landing-section-title">Start your log</h2>
         <p class="landing-lead">Free, with no card and no password. Your next set is the first one it remembers.</p>

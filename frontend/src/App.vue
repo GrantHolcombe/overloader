@@ -9,7 +9,7 @@ import UpdateBanner from "./components/UpdateBanner.vue";
 import UpgradeDialog from "./components/UpgradeDialog.vue";
 import { api, sendQueued } from "./lib/api";
 import { installOption, promptInstall } from "./lib/install";
-import { enhanceLanding, showsLanding, syncLanding } from "./lib/landing";
+import { enhanceLanding, showsLanding, startSlideshow, syncLanding } from "./lib/landing";
 import { flush, startOutbox } from "./lib/outbox";
 import { resumeRest } from "./lib/rest";
 import { session, setUser } from "./lib/session";
@@ -44,14 +44,21 @@ watchEffect(() => {
 });
 let unhook = () => {};
 onMounted(() => {
-  unhook = enhanceLanding(
-    document.getElementById("landing"),
+  const root = document.getElementById("landing");
+  const unlink = enhanceLanding(
+    root,
     (path) => router.push(path),
     async () => {
       if (installOption() === "prompt") await promptInstall();
       else iosHelp.value = true;
     },
   );
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const unshow = startSlideshow(root, { reducedMotion });
+  unhook = () => {
+    unlink();
+    unshow();
+  };
 });
 onBeforeUnmount(() => unhook());
 </script>

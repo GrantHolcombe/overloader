@@ -31,6 +31,38 @@ test("the pitch is in the HTML itself, for search engines and link previews", as
   expect(html).toContain('property="og:title"');
 });
 
+test("the hero's slideshow takes turns, and its buttons pick a screen", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/");
+  const log = page.getByRole("img", { name: /Logging bench press/ });
+  const week = page.getByRole("img", { name: /The week summary/ });
+  await expect(log).toBeVisible();
+  await expect(week).toBeHidden();
+  await expect(page.getByRole("button", { name: "Last time" })).toHaveAttribute("aria-pressed", "true");
+
+  // On its own, after a few seconds.
+  await page.clock.runFor(6500);
+  await expect(week).toBeVisible();
+  await expect(log).toBeHidden();
+  await expect(page.getByRole("button", { name: "Your week" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("link", { name: "How the shading works" })).toBeVisible();
+
+  // Or by choice.
+  await page.getByRole("button", { name: "Last time" }).click();
+  await expect(log).toBeVisible();
+  await expect(week).toBeHidden();
+});
+
+test("with reduced motion, the slideshow only moves when asked", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.goto("/");
+  await page.clock.runFor(20_000);
+  await expect(page.getByRole("img", { name: /Logging bench press/ })).toBeVisible();
+  await page.getByRole("button", { name: "Your week" }).click();
+  await expect(page.getByRole("img", { name: /The week summary/ })).toBeVisible();
+});
+
 test("its links reach the knowledge base and the legal pages", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "How records work" }).click();

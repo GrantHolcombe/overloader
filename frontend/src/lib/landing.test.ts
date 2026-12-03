@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { enhanceLanding, showsLanding, syncLanding } from "./landing";
+import { enhanceLanding, showsLanding, SLIDE_MS, startSlideshow, syncLanding } from "./landing";
 
 describe("showsLanding", () => {
   it("is only for a signed-out visitor at /", () => {
@@ -68,5 +68,78 @@ describe("enhanceLanding", () => {
 
   it("does nothing without a landing page", () => {
     expect(() => enhanceLanding(null, vi.fn(), vi.fn())()).not.toThrow();
+  });
+});
+
+describe("startSlideshow", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const setup = (reducedMotion = false) => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<div id="landing"><div data-slides>
+      <figure data-slide class="is-active">A</figure>
+      <figure data-slide>B</figure>
+      <div role="group" hidden>
+        <button data-slide-to="0" aria-pressed="true">A</button>
+        <button data-slide-to="1" aria-pressed="false">B</button>
+      </div>
+    </div></div>`;
+    const undo = startSlideshow(document.getElementById("landing"), { reducedMotion });
+    const show = document.querySelector<HTMLElement>("[data-slides]")!;
+    const active = () => [...document.querySelectorAll("[data-slide]")].findIndex((s) => s.classList.contains("is-active"));
+    const pressed = () => [...document.querySelectorAll("[data-slide-to]")].map((b) => b.getAttribute("aria-pressed"));
+    return { undo, show, active, pressed };
+  };
+
+  it("shows its buttons and takes turns, wrapping round", () => {
+    const { active, pressed } = setup();
+    expect(document.querySelector<HTMLElement>("[role=group]")!.hidden).toBe(false);
+    expect(active()).toBe(0);
+    vi.advanceTimersByTime(SLIDE_MS);
+    expect(active()).toBe(1);
+    expect(pressed()).toEqual(["false", "true"]);
+    expect(document.querySelectorAll("[data-slide]")[0]!.getAttribute("aria-hidden")).toBe("true");
+    vi.advanceTimersByTime(SLIDE_MS);
+    expect(active()).toBe(0);
+  });
+
+  it("a button picks a screen and restarts the wait", () => {
+    const { active } = setup();
+    vi.advanceTimersByTime(SLIDE_MS - 1000);
+    document.querySelector<HTMLElement>('[data-slide-to="1"]')!.click();
+    expect(active()).toBe(1);
+    vi.advanceTimersByTime(SLIDE_MS - 1000);
+    expect(active()).toBe(1);
+    vi.advanceTimersByTime(1000);
+    expect(active()).toBe(0);
+  });
+
+  it("holds still while pointed at or focused, and carries on after", () => {
+    const { show, active } = setup();
+    show.dispatchEvent(new Event("pointerenter"));
+    vi.advanceTimersByTime(SLIDE_MS * 3);
+    expect(active()).toBe(0);
+    show.dispatchEvent(new Event("pointerleave"));
+    vi.advanceTimersByTime(SLIDE_MS);
+    expect(active()).toBe(1);
+    show.dispatchEvent(new FocusEvent("focusin"));
+    vi.advanceTimersByTime(SLIDE_MS * 2);
+    expect(active()).toBe(1);
+  });
+
+  it("never moves on its own with reduced motion, but the buttons still work", () => {
+    const { active } = setup(true);
+    vi.advanceTimersByTime(SLIDE_MS * 5);
+    expect(active()).toBe(0);
+    document.querySelector<HTMLElement>('[data-slide-to="1"]')!.click();
+    expect(active()).toBe(1);
+  });
+
+  it("stops when cleaned up, and does nothing without a slideshow", () => {
+    const { undo, active } = setup();
+    undo();
+    vi.advanceTimersByTime(SLIDE_MS * 2);
+    expect(active()).toBe(0);
+    expect(() => startSlideshow(null)()).not.toThrow();
   });
 });
