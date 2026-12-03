@@ -7,7 +7,7 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Tap targets ≥ 44px**, primary controls 52px (`--tap`).
 - **Numbers first.** Weight, reps and sets are the biggest text on the logging screen.
 - **One primary action per screen** (orange `btn-primary`): "Email me a code", "Sign in", "Log it".
-- **Mobile-first**, single column, max width 560px, 16px gutters, safe-area insets respected.
+- **Mobile-first**, single column, max width 560px, 16px gutters, safe-area insets respected with room to spare: pages pad by `--edge-top` / `--edge-bottom` (`style.css`), the inset plus 16px / 24px, because iOS blurs a band just past the status bar and home indicator.
 - **No zoom, vertical scrolling only** (Grant's call, 2026-11-27): fast + / − taps were zooming
   iPhones. The page is `touch-action: pan-y` with `overflow-x: clip`, controls are
   `touch-action: manipulation`, and the viewport meta sets `maximum-scale=1, user-scalable=no`.

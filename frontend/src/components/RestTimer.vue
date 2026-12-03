@@ -89,7 +89,8 @@ const shown = computed(() => !props.pill || phase.value !== "idle");
 }
 .pill {
   position: sticky;
-  top: 0;
+  /* Below the status bar on an iPhone home-screen app, not under it. */
+  top: calc(env(safe-area-inset-top) + 8px);
   z-index: 5;
   margin: 0 0 12px;
   padding: 6px 6px 6px 14px;
