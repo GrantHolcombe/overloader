@@ -13,6 +13,37 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-02: Making the Back loop impossible, not just fixed
+
+**Situation:** Right after fixing the Back loop (below), I wanted to stop this kind of bug from
+coming back as we add screens. My first idea was navigation flowcharts for every screen, so
+loops would show up while planning instead of in use.
+
+**What we found:** A hand-drawn flowchart wouldn't have caught this one. On a chart of links,
+the exercise and its progress chart linking to each other looks normal. The loop came from what
+Back did at runtime, and hand-drawn charts drift from the code. The established fix is
+hierarchical "Up" navigation, as Android and iOS use: Back means up a level, never sideways or
+down, so if Back only follows a tree it can't loop.
+
+**My call:** Do all three parts:
+- **Each screen declares where Back may go** (`meta.back` in `frontend/src/routes.ts`), and one
+  shared Back button follows those rules. No screen writes its own Back any more, which is
+  exactly where the bug lived.
+- **A test fails on a loop:** `routes.test.ts` checks every screen has a Back rule, that
+  following Back always reaches Home, and that each default goes up. I had it reintroduce the
+  old loop to confirm the test catches it.
+- **A generated navigation map:** `npm run nav:diagram` writes `docs/NAVIGATION.md` (a table
+  and a Mermaid flowchart, links solid and Back dashed) from the routes and the views, and the
+  test fails if it's out of date. When planning a new screen, we add its route and Back rule
+  first and review the chart before building it.
+
+**Why:** Fixing a bug once is the minimum. What I want to show is the step after: asking how the
+mistake happened and changing the process so it can't recur, here by turning "remember to
+check Back" into a rule the build enforces. The flowchart I asked for is still there, but
+generated, so it stays true.
+
+---
+
 ## 2026-12-02: Back buttons that sent you in a circle
 
 **Situation:** Using the app, I found I could get stuck: from an exercise I opened its progress

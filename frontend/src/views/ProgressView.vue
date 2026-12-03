@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 import {
   CategoryScale,
   Chart as ChartJS,
@@ -9,7 +10,6 @@ import {
   Tooltip,
 } from "chart.js";
 import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
 import { Line } from "vue-chartjs";
 import { track } from "../lib/loading";
 import { api, type Exercise } from "../lib/api";
@@ -28,17 +28,7 @@ import { session } from "../lib/session";
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
 const props = defineProps<{ id: number }>();
-const router = useRouter();
 
-// Back to this exercise's log. The chart is normally opened from the log, so step back in history:
-// opening the log again as a new page would make the log's own Back return here, and the two pages
-// would send you back and forth with no way home. Opened some other way (a link, a reload with no
-// history), it swaps itself for the log.
-function goBack() {
-  const log = `/exercise/${props.id}`;
-  if (router.options.history.state.back === log) router.back();
-  else router.replace(log);
-}
 const exercise = ref<Exercise>();
 const logs = ref<LogEntry[]>([]);
 const metric = ref<Metric>("top");
@@ -118,7 +108,7 @@ const chartOptions = computed(() => {
 <template>
   <main>
     <header class="topbar">
-      <button type="button" class="btn btn-ghost icon-btn" aria-label="Back to logging" @click="goBack">‹</button>
+      <BackButton label="Back to logging" />
       <h1>{{ exercise?.name ?? "…" }}</h1>
     </header>
 

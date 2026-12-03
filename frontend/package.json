@@ -13,7 +13,8 @@
     "e2e:ui": "playwright test --ui",
     "typecheck": "vue-tsc --noEmit",
     "icons": "pwa-assets-generator",
-    "og-image": "node branding/make-og-image.mjs"
+    "og-image": "node branding/make-og-image.mjs",
+    "nav:diagram": "node scripts/nav-diagram.ts"
   },
   "dependencies": {
     "chart.js": "^4.6.2",

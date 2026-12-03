@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackButton from "../components/BackButton.vue";
 // One workout: what was done, a summary (Pro in the plan, Grant 2026-11-30; ungated until
 // billing), and, when it was started from a routine, the routine's exercises in order with
 // what's next. Rename it, or ungroup it (the entries stay).
@@ -32,10 +33,6 @@ async function load() {
   }
 }
 
-function goBack() {
-  if (router.options.history.state.back) router.back();
-  else router.push("/");
-}
 
 const day = computed(() => {
   const first = workout.value?.entries[0];
@@ -103,7 +100,7 @@ async function ungroup() {
 <template>
   <main>
     <header class="topbar">
-      <button type="button" class="btn btn-ghost icon-btn" aria-label="Back" @click="goBack">‹</button>
+      <BackButton />
       <h1>{{ workout?.name ?? "…" }}</h1>
       <button v-if="workout" type="button" class="btn btn-ghost" @click="openRename">Rename</button>
     </header>
