@@ -13,6 +13,31 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-02: Quick-pick weights in per-set mode
+
+**Situation:** Logging per set, I tapped a quick-pick weight and only the bottom set changed.
+
+**What was wrong:** It worked as built, but the design was the problem. In per-set mode a pill
+filled whichever set's weight box you had last tapped, or the bottom set if none. Nothing on
+screen showed which set that was, and choosing one meant tapping its box, which opens the phone
+keyboard: the thing the pills exist to avoid.
+
+**My call:** Pills fill every set until you pick one. Tapping a set's number picks that set
+without the keyboard, highlights it, and pills fill only that set until you tap it again.
+
+**Resolution (PR #16):**
+- The set numbers are now buttons; the chosen one shows in the accent color, and a line under
+  the pills says what they'll fill ("Fills every set..." / "Fills set 2...").
+- Removing a set keeps the same set chosen, or goes back to every set if you removed it.
+- Component tests for choosing, un-choosing and removing, and the Playwright quick-pick test now
+  covers per set (fill all, then pick set 1 and fill only it). The help article and style guide
+  say the same.
+
+**Why:** A feature can pass its tests and still be wrong if what it does isn't visible. The rule
+I take from it: a control that acts on "the current item" has to show which item that is.
+
+---
+
 ## 2026-12-02: Making the Back loop impossible, not just fixed
 
 **Situation:** Right after fixing the Back loop (below), I wanted to stop this kind of bug from

@@ -98,6 +98,7 @@ function switchMode(next: "quick" | "sets") {
     ({ weight: weight.value, reps: reps.value, sets: sets.value } = summarizeSets(setRows.value));
   }
   mode.value = next;
+  pillSet.value = null;
 }
 
 // What the form does after a log (Settings > Beta, "After logging"): clear it (with or without
@@ -123,6 +124,7 @@ function clearForm() {
   sets.value = NaN;
   setRows.value = [{ weight: NaN, reps: NaN }];
   minutes.value = NaN;
+  pillSet.value = null;
 }
 
 let flashTimer: number | undefined;
@@ -145,18 +147,27 @@ function fillFromLast() {
   prefill();
 }
 
-// Quick-pick weights (Settings > Beta, "Quick-pick weights"). In per-set mode they fill the set
-// whose weight field was focused last (the last set if none).
+// Quick-pick weights (Settings > Beta, "Quick-pick weights"). In per-set mode they fill every set
+// until you choose one (tap its number or its weight), then just that set. They used to fill the
+// last-focused set or else the bottom one, with nothing showing which.
 const weightPills = useExperiment("weight-pills");
 const pillWeights = computed(() =>
   exercise.value ? quickWeights(exercise.value, unit.value, logs.value, weightPills.value) : [],
 );
 const pillSet = ref<number | null>(null);
-const pillTarget = computed(() => Math.min(pillSet.value ?? setRows.value.length - 1, setRows.value.length - 1));
+const pillTarget = computed(() =>
+  pillSet.value !== null && pillSet.value < setRows.value.length ? pillSet.value : null,
+);
+// Pressed: the chosen set's weight, or with every set, the weight they all share.
+const pillCurrent = computed(() => {
+  if (pillTarget.value !== null) return setRows.value[pillTarget.value]?.weight ?? NaN;
+  const first = setRows.value[0]?.weight ?? NaN;
+  return setRows.value.every((s) => s.weight === first) ? first : NaN;
+});
 function pickWeight(w: number) {
   if (mode.value === "sets") {
     const i = pillTarget.value;
-    setRows.value = setRows.value.map((s, n) => (n === i ? { ...s, weight: w } : s));
+    setRows.value = setRows.value.map((s, n) => (i === null || n === i ? { ...s, weight: w } : s));
   } else {
     weight.value = w;
   }
@@ -245,6 +256,7 @@ const upcomingRecords = computed(() => wouldSetRecords(lift.value, priorEntries.
 const NUDGE = { beat: "Beats last time", match: "Matches last time", below: "Below last time" };
 
 function prefill() {
+  pillSet.value = null;
   // Start from last time, so matching it is one tap and beating it is two.
   // Last time's mode wins: a per-set last time opens per set with the same sets, a quick one
   // opens quick. With no history, the mode from Settings applies (see `mode` above).
@@ -543,14 +555,21 @@ const time = (iso: string) =>
         </div>
       </template>
       <template v-else-if="!cardio">
-        <SetsEditor v-model="setRows" :unit="unit" id-prefix="log" @weight-focus="pillSet = $event" />
+        <SetsEditor v-model="setRows" :unit="unit" id-prefix="log" :chosen="pillTarget" @choose="pillSet = $event" />
         <WeightPills
           :values="pillWeights"
-          :current="setRows[pillTarget]?.weight ?? NaN"
+          :current="pillCurrent"
           :unit="unit"
-          :label="`Quick-pick weight for set ${pillTarget + 1}`"
+          :label="pillTarget === null ? 'Quick-pick weight for every set' : `Quick-pick weight for set ${pillTarget + 1}`"
           @pick="pickWeight"
         />
+        <p v-if="pillWeights.length && setRows.length > 1" class="muted pill-hint">
+          {{
+            pillTarget === null
+              ? "Fills every set. Tap a set number to fill just that set."
+              : `Fills set ${pillTarget + 1}. Tap ${pillTarget + 1} again for every set.`
+          }}
+        </p>
       </template>
       <div
         v-if="comparison && formValid"
@@ -682,6 +701,10 @@ const time = (iso: string) =>
 </template>
 
 <style scoped>
+.pill-hint {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+}
 .sub {
   margin: -8px 0 16px;
 }
