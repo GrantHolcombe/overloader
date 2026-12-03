@@ -107,7 +107,7 @@ privacy law).
 | Offline logging, per-set logging | ✅ | ✅ |
 | PR badges, "beat last time" nudges | ✅ | ✅ |
 | Progress chart: top weight, all time | ✅ | ✅ |
-| Custom exercises | Up to 5 | Unlimited (`CUSTOM_EXERCISE_LIMIT` exists; unset until billing) |
+| Custom exercises | Up to 5 | Unlimited |
 | Charts: est. 1RM and volume, date ranges, compare exercises | — | ✅ |
 | Weekly volume by muscle group, training summary | — | ✅ |
 | Muscle-group heat map (body outline shaded by recency) | — | ✅ |
@@ -120,6 +120,12 @@ Rules (carried over from Setups.Bike):
 - Limits are enforced in the API, not only the UI.
 - If Pro lapses, nothing is deleted: extra custom exercises and routines become read-only, and
   the charts fall back to top weight.
+- Enforced in `backend/app/plans.py` (2026-12-03): custom exercises (Free 5; lapsed Pro can
+  edit the 5 oldest, the rest are read-only but still loggable and deletable) and routines (Pro;
+  lapsed Pro can view and delete, not edit or start). Refusals are 402 so the app can offer
+  Go Pro. Charts, summaries, the heat map and the plate calculator are drawn on the phone from
+  logs the user owns, so the app gates those. No limits apply until billing is switched on for
+  the account.
 - Billing ships behind a `BILLING_ENABLED_FOR` switch (only Grant at first), Stripe sandbox
   first, and Grant's account comped (`plan_source = 'comp'`).
 - Note: est. 1RM and volume charts are free in the app today. With no users yet, moving them

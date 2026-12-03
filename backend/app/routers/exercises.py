@@ -7,8 +7,8 @@ from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 
+from app import plans
 from app.auth import DB, CurrentUser
-from app.config import get_settings
 from app.models import Exercise, LogEntry, LogSet, User
 from app.schemas import (
     CARDIO,
@@ -55,14 +55,11 @@ def _name_taken(db: DB, user: User, name: str, except_id: int | None = None) -> 
 @router.post("/exercises", status_code=status.HTTP_201_CREATED)
 def create_exercise(body: ExerciseIn, user: CurrentUser, db: DB) -> ExerciseOut:
     """A custom exercise only this user sees. It may share a name with a catalog exercise."""
-    limit = get_settings().custom_exercise_limit
+    limit = plans.custom_exercise_limit(user)
     if limit is not None:
         count = db.scalar(select(func.count()).where(Exercise.user_id == user.id))
         if count >= limit:
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN,
-                f"You can have up to {limit} custom exercises.",
-            )
+            raise plans.needs_pro(f"Free includes {limit} custom exercises. Go Pro for unlimited.")
     if _name_taken(db, user, body.name):
         raise HTTPException(
             status.HTTP_409_CONFLICT, f"You already have an exercise called {body.name}."
@@ -86,6 +83,19 @@ def update_exercise(
     exercise_id: int, body: ExerciseUpdate, user: CurrentUser, db: DB
 ) -> ExerciseOut:
     exercise = _own_custom_or_404(db, user, exercise_id)
+    limit = plans.custom_exercise_limit(user)
+    if limit is not None:
+        # Over the limit (Pro lapsed): the oldest ones stay editable, the rest are read-only.
+        editable = db.scalars(
+            select(Exercise.id)
+            .where(Exercise.user_id == user.id)
+            .order_by(Exercise.id)
+            .limit(limit)
+        ).all()
+        if exercise.id not in editable:
+            raise plans.needs_pro(
+                f"Free can edit {limit} custom exercises. Go Pro to edit this one, or delete it."
+            )
     changes = body.model_dump(exclude_unset=True)
     if any(v is None for v in changes.values()):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Fields can't be empty")

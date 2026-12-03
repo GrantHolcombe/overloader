@@ -33,7 +33,9 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   comped account. Billing routes are `backend/app/routers/billing.py` (Checkout, portal,
   webhook); Stripe calls go only through `app/stripe_api.py`, which tests replace with a fake.
   Off unless `STRIPE_SECRET_KEY` is set, and only for `BILLING_ENABLED_FOR` ("all" or emails);
-  production values are api-stack parameters (infra/README.md step 14).
+  production values are api-stack parameters (infra/README.md step 14). Free/Pro limits live
+  in `app/plans.py` (`has_pro`, `require_pro`/`ProUser`, 402 when Pro is needed); new Pro
+  features that store data go through it. Nothing is limited until billing is on for the account.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `pumpmap_app` (migration 0004, renamed in 0009), never the

@@ -7,8 +7,10 @@ workout_id fill it up, and the app shows what's next from the routine's order.
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select, update
 
+from app import plans
 from app.auth import DB, CurrentUser
 from app.models import Exercise, LogEntry, Routine, RoutineExercise, User, Workout
+from app.plans import ProUser
 from app.schemas import (
     ExerciseOut,
     LogWithExercise,
@@ -73,6 +75,8 @@ def _workout_out(db: DB, workout: Workout) -> WorkoutOut:
 def create_workout(body: WorkoutIn, user: CurrentUser, db: DB) -> WorkoutOut:
     if body.routine_id is not None:
         own_routine_or_404(db, user, body.routine_id)
+        if not plans.has_pro(user):
+            raise plans.needs_pro("Starting a routine is part of Pro.")
     workout = Workout(user_id=user.id, name=body.name, routine_id=body.routine_id)
     db.add(workout)
     db.flush()
@@ -147,7 +151,7 @@ def list_routines(user: CurrentUser, db: DB) -> list[RoutineOut]:
 
 
 @router.post("/routines", status_code=status.HTTP_201_CREATED)
-def create_routine(body: RoutineIn, user: CurrentUser, db: DB) -> RoutineOut:
+def create_routine(body: RoutineIn, user: ProUser, db: DB) -> RoutineOut:
     routine = Routine(user_id=user.id, name=body.name)
     db.add(routine)
     _set_exercises(db, user, routine, body.exercise_ids)
@@ -162,7 +166,7 @@ def get_routine(routine_id: int, user: CurrentUser, db: DB) -> RoutineOut:
 
 
 @router.patch("/routines/{routine_id}")
-def update_routine(routine_id: int, body: RoutineUpdate, user: CurrentUser, db: DB) -> RoutineOut:
+def update_routine(routine_id: int, body: RoutineUpdate, user: ProUser, db: DB) -> RoutineOut:
     routine = own_routine_or_404(db, user, routine_id)
     if body.name is not None:
         routine.name = body.name
