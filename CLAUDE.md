@@ -27,6 +27,10 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   (`frontend/src/lib/experiments.ts`). Opt someone in with `python -m app.beta add <email>` in
   `backend/` (against prod: the same way as the catalog sync; Grant runs it). New UI ideas that
   need real-world comparison go in as experiments, not as permanent settings.
+- **Plans** (migration 0012): `app_user.plan` is free or pro; `plan_source` is `stripe` or
+  `comp`. Comp someone (Grant's own account, testers) with `python -m app.comp add <email>` in
+  `backend/`, against prod the same way as the beta script. The Stripe webhook never changes a
+  comped account.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `pumpmap_app` (migration 0004, renamed in 0009), never the

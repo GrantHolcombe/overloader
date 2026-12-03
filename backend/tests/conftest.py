@@ -62,6 +62,7 @@ def clean_db():
         conn.execute(text("DELETE FROM log_entry"))
         conn.execute(text("DELETE FROM exercise WHERE user_id IS NOT NULL"))
         conn.execute(text("DELETE FROM email_login_code"))
+        conn.execute(text("DELETE FROM stripe_event"))
         conn.execute(text("DELETE FROM app_user"))
     reset_catalog()
 

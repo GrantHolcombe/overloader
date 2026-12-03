@@ -26,6 +26,20 @@ erDiagram
         bool beta "sees Settings > Beta"
         jsonb experiments "beta UI choices {id: variant}"
         timestamptz created_at
+        varchar plan "free | pro"
+        varchar plan_source "stripe | comp, NULL when free"
+        varchar plan_status "Stripe subscription status"
+        varchar plan_interval "month | year"
+        timestamptz plan_renews_at "end of the paid period"
+        bool plan_cancel_at_period_end
+        timestamptz plan_updated_at
+        varchar stripe_customer_id UK
+        varchar stripe_subscription_id UK
+    }
+    stripe_event {
+        varchar event_id PK "Stripe evt_..."
+        varchar event_type
+        timestamptz received_at
     }
     email_login_code {
         int id PK
@@ -91,6 +105,13 @@ erDiagram
 - **app_user**: created on first successful sign-in. No name or password is stored. `log_mode`
   (migration `0006`) is the Settings choice for how an exercise with no history opens;
   `rest_seconds` (migration `0010`) is the rest timer's interval between sets.
+- **Plans** (migration `0012`, same shape as Setups.Bike's): everyone starts on `free`.
+  `plan_source` says where Pro came from: `stripe` (a subscription; the webhook keeps the
+  `plan_*` columns in step, so the API never calls Stripe to check) or `comp` (given free with
+  `python -m app.comp add <email>`; the webhook never touches it). A comp is always Pro (check
+  `app_user_comp_is_pro`), and someone with a live Stripe subscription can't be comped until it's
+  canceled. **stripe_event** keeps the ids of webhook events already handled, so a repeated
+  delivery is ignored; it isn't linked to a user.
 - **email_login_code**: not linked to `app_user`, because a code can be requested before the
   account exists. Rows older than a day are deleted whenever a new code is requested. The same
   table backs the rate limits (3 per address per 15 minutes, 10 per day, 10 per IP per hour).
