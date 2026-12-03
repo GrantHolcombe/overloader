@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { runnerImport, type Plugin } from "vite";
-import { buildFromDisk, sitemap, type BuiltPage, type Values } from "./render.ts";
+import { siteFromDisk, sitemap, type BuiltPage, type Values } from "./render.ts";
 import { codeValues, planValues, serverValues } from "./values.ts";
 
 /** Paths the pages own; the PWA's service worker must not answer them with the app shell. */
@@ -31,10 +31,20 @@ export function staticPages({ root, siteUrl }: { root: string; siteUrl: string }
         ...serverValues(repo, plans.freeCustomExercises!),
       };
     })());
-  const build = async (): Promise<BuiltPage[]> => buildFromDisk(root, await loadValues());
+  const site = async () => siteFromDisk(root, await loadValues());
+  const build = async (): Promise<BuiltPage[]> => (await site()).pages;
 
   return {
     name: "static-pages",
+    // The landing page (pages/landing.html) goes into index.html in place of <!--landing-->, so
+    // it's in the HTML itself: read by search engines and link previews, shown before any script.
+    transformIndexHtml: {
+      order: "pre",
+      handler: async (html) => {
+        if (!html.includes("<!--landing-->")) throw new Error("index.html has no <!--landing--> for the landing page");
+        return html.replace("<!--landing-->", (await site()).landing);
+      },
+    },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = (req.url ?? "").split("?")[0]!;

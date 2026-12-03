@@ -264,6 +264,22 @@ export function renderPages(
   return pages;
 }
 
+/**
+ * The landing page (pages/landing.html): the pitch a signed-out visitor sees at /, put into the
+ * app's index.html so search engines and link previews read it without running JavaScript.
+ * Filled and checked like the other pages: every {{key}} must exist, every h2/h3 needs an id,
+ * and links to /help/ and /legal/ must reach a page (and its anchor) that exists.
+ */
+export function renderLanding(template: string, values: Values, pages: BuiltPage[], sections: Section[]): string {
+  checkValues(values);
+  const where = "pages/landing.html";
+  const html = fill(template, values, where);
+  if (!/<h1\b/.test(html)) throw new PagesError(`${where} needs an <h1>`);
+  const landing: BuiltPage = { file: "index.html", url: "/", html };
+  checkLinks([...pages, landing], sections);
+  return html;
+}
+
 /** sitemap.xml: the app's front page and every static page. */
 export function sitemap(pages: BuiltPage[], siteUrl: string): string {
   const site = siteUrl.replace(/\/$/, "");
@@ -277,10 +293,18 @@ export function sitemap(pages: BuiltPage[], siteUrl: string): string {
  * so numbers like the freshness step can't drift from what the app does.
  */
 export function buildFromDisk(frontendDir: string, extra: Values = {}): BuiltPage[] {
+  return siteFromDisk(frontendDir, extra).pages;
+}
+
+/** The static pages and the landing page's HTML, from disk (see buildFromDisk). */
+export function siteFromDisk(frontendDir: string, extra: Values = {}): { pages: BuiltPage[]; landing: string } {
   const dir = path.join(frontendDir, "pages");
   const sections = JSON.parse(fs.readFileSync(path.join(dir, "sections.json"), "utf8")) as Section[];
   const config = JSON.parse(fs.readFileSync(path.join(dir, "site.config.json"), "utf8")) as Values;
   const tokens = tokensFrom(fs.readFileSync(path.join(frontendDir, "src", "style.css"), "utf8"));
   const read = (section: string, slug: string) => fs.readFileSync(path.join(dir, section, `${slug}.html`), "utf8");
-  return renderPages(sections, read, { ...config, ...extra }, tokens);
+  const values = { ...config, ...extra };
+  const pages = renderPages(sections, read, values, tokens);
+  const landing = renderLanding(fs.readFileSync(path.join(dir, "landing.html"), "utf8"), values, pages, sections);
+  return { pages, landing };
 }

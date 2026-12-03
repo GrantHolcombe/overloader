@@ -70,6 +70,17 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   id or a broken link fails the build. They're files in S3, not app routes: the service worker's
   `navigateFallbackDenylist` must include them. When a feature changes how something works,
   update its article in the same change (see the style guide).
+- **Landing page** (`frontend/pages/landing.html`, 2026-12-03): the pitch signed-out visitors
+  get at `/`. It's plain HTML put into `index.html` at build (`pages/plugin.ts`), filled and
+  link-checked like the other pages, so search engines and link previews read it. An inline
+  script in `index.html` hides it before the first paint for anyone signed in or at any other
+  address (`html.in-app`); `src/lib/landing.ts` and `App.vue` keep that right afterwards, make its
+  `data-app-link` links move within the app, wire its install button, and run the hero's
+  slideshow of screenshots. Styles are the
+  `.landing` rules in `src/style.css`. Its screenshots (`public/landing/`, light and dark) come
+  from the real app with made-up data: `npm run landing:shots` in `frontend/` (same test
+  database as e2e); look at them before committing. When a feature it describes changes, update
+  its copy, and retake the shots when those screens change.
 - **Legal pages** (`frontend/pages/legal/`, Grant 2026-12-03): the Privacy Policy is live; the
   Terms and Refunds are drafts (`"draft": true` in `pages/sections.json`: a "not in effect"
   banner, noindex, out of the sitemap) until the tax / merchant-of-record decision before launch.

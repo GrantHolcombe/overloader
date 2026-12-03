@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onBeforeUnmount, onMounted, ref, watchEffect } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import AppLoader from "./components/AppLoader.vue";
+import InstallHelpDialog from "./components/InstallHelpDialog.vue";
 import OutboxBanner from "./components/OutboxBanner.vue";
 import RestTimer from "./components/RestTimer.vue";
 import UpdateBanner from "./components/UpdateBanner.vue";
 import UpgradeDialog from "./components/UpgradeDialog.vue";
 import { api, sendQueued } from "./lib/api";
+import { installOption, promptInstall } from "./lib/install";
+import { enhanceLanding, showsLanding, startSlideshow, syncLanding } from "./lib/landing";
 import { flush, startOutbox } from "./lib/outbox";
 import { resumeRest } from "./lib/rest";
 import { session, setUser } from "./lib/session";
@@ -23,7 +26,41 @@ startOutbox(() => flush(session.user?.id, sendQueued));
 // A rest timer that was running before a reload carries on.
 resumeRest();
 const route = useRoute();
+const router = useRouter();
 const showRestPill = computed(() => !!session.token && !/^\/exercise\/[^/]+$/.test(route.path));
+
+// Signed out at /: the landing page (static, in index.html) instead of a screen. Before the first
+// route resolves, the address bar decides, as index.html's own script did.
+const landing = computed(() =>
+  showsLanding(route.matched.length ? route.path : location.pathname, !!session.token),
+);
+watchEffect(() => syncLanding(landing.value));
+
+// The landing page's install button: shown only where installing works (as in Settings).
+const iosHelp = ref(false);
+const installButton = document.querySelector<HTMLElement>("#landing [data-install]");
+watchEffect(() => {
+  if (installButton) installButton.hidden = !installOption();
+});
+let unhook = () => {};
+onMounted(() => {
+  const root = document.getElementById("landing");
+  const unlink = enhanceLanding(
+    root,
+    (path) => router.push(path),
+    async () => {
+      if (installOption() === "prompt") await promptInstall();
+      else iosHelp.value = true;
+    },
+  );
+  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  const unshow = startSlideshow(root, { reducedMotion });
+  unhook = () => {
+    unlink();
+    unshow();
+  };
+});
+onBeforeUnmount(() => unhook());
 </script>
 
 <template>
@@ -34,7 +71,8 @@ const showRestPill = computed(() => !!session.token && !/^\/exercise\/[^/]+$/.te
   <!-- Keyed by path: going from one exercise straight to another ("Next: …" in a routine)
        builds a fresh screen instead of reusing the last one's state. Query changes (?day, ?week)
        keep the screen; those views watch their query. -->
-  <RouterView :key="$route.path" />
+  <RouterView v-if="!landing" :key="$route.path" />
   <AppLoader />
   <UpgradeDialog />
+  <InstallHelpDialog :open="iosHelp" @close="iosHelp = false" />
 </template>

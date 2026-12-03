@@ -14,9 +14,11 @@ test("sign in with an emailed code, then sign out", async ({ page, signIn }) => 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/signin");
 
-  // Signed out means signed out: the app sends you back to sign in.
-  await page.goto("/");
+  // Signed out means signed out: screens send you back to sign in, and / is the landing page.
+  await page.goto("/settings");
   await expect(page).toHaveURL("/signin");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Log your lifts. Beat last time." })).toBeVisible();
 });
 
 test("a wrong code is refused", async ({ page, allowConsole }) => {

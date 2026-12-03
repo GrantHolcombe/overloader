@@ -4,7 +4,7 @@ Real browser, real API, real Postgres. They check the flows people actually use,
 person would: finding buttons and fields by their names and labels, not CSS classes.
 
 ```
-npm run e2e        # from frontend/; all tests, desktop + a phone-size smoke test
+npm run e2e        # from frontend/; all tests, desktop + phone-size smoke and landing tests
 npm run e2e:ui     # Playwright's UI: watch, pick and re-run tests
 ```
 
@@ -35,6 +35,7 @@ npm run e2e:ui     # Playwright's UI: watch, pick and re-run tests
 | Spec | Flow |
 | --- | --- |
 | `smoke.spec.ts` (desktop + phone) | sign in with an emailed code, sign out; a wrong code is refused |
+| `landing.spec.ts` (desktop + phone) | signed out at /: the pitch (in the HTML itself), Get started to sign-in without a reload and back, its links; signed in or elsewhere: never shown |
 | `logging.spec.ts` | log a lift, PR on beating it, the week summary with Acute load; Enter moves fields without logging; "log per set by default"; logging offline, then syncing once |
 | `beta.spec.ts` | only beta testers see Beta (opted in with the real `python -m app.beta`); after-log variants (confirmation card, keep + Logged ✓); quick-pick weights scaled / fixed / off; the loader on a slow page |
 | `races.spec.ts` | logging while the history is still loading: the new entry shows exactly once, in either arrival order (requests held with `page.route`) |
@@ -53,3 +54,10 @@ Every new feature gets its tests in the same change (see CLAUDE.md): logic in
 `src/lib/*.test.ts`, a component's behavior in `src/components/*.test.ts`, and the user-facing
 flow here. Prefer `getByRole` / `getByLabel` with the visible name; if a test can't find
 something that way, a screen reader probably can't either.
+
+## Landing page screenshots
+
+`npm run landing:shots` (from `frontend/`) isn't a test: `shots/landing.shots.ts` signs in a new
+account on the same servers, logs two weeks of made-up training through the API, and saves the
+logging screen and the week summary, light and dark, to `public/landing/` as WebP. Look at them
+before committing; dates in them are relative to the day they're taken.

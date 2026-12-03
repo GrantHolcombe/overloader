@@ -60,7 +60,7 @@ export default defineConfig({
     {
       name: "phone",
       use: { ...devices["Pixel 7"], channel: process.env.CI ? undefined : "chrome" },
-      testMatch: /smoke\.spec\.ts/,
+      testMatch: /(smoke|landing)\.spec\.ts/,
     },
   ],
   webServer: [
