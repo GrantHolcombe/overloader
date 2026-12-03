@@ -110,7 +110,7 @@ const CSS = `
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.wrap { max-width: 560px; margin: 0 auto; padding: max(12px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom)); }
+.wrap { max-width: 560px; margin: 0 auto; padding: var(--edge-top) 16px var(--edge-bottom); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--border); }
 .top a { color: var(--text); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
 .brand { font-weight: 700; gap: 8px; }

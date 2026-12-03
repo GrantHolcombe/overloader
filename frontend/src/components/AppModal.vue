@@ -56,7 +56,7 @@ function onClick(event: MouseEvent) {
   color: var(--text);
 }
 .modal.top {
-  margin-top: max(16px, env(safe-area-inset-top));
+  margin-top: var(--edge-top);
 }
 .modal::backdrop {
   background: rgb(0 0 0 / 0.6);
