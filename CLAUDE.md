@@ -52,7 +52,8 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
 - Before pushing: `ruff check . && ruff format --check . && pytest` in `backend/` (pytest needs
   `TEST_DATABASE_URL`, a database it may wipe), and `npm test && npm run build && npm run e2e` in
   `frontend/` (e2e uses the same test database; don't run both at once). CI
-  (`.github/workflows/checks.yml`) runs all of it: jobs api, image, web and e2e.
+  (`.github/workflows/checks.yml`) runs all of it on every pull request (not again on the merge to
+  `main`): jobs api, image, web and e2e. So changes reach `main` through a PR, docs included.
 - The API runs on AWS Lambda as a container image (Lambda Web Adapter + uvicorn, ARM64,
   us-west-2 next to Neon) behind a Function URL, with Cloudflare in front. Keep the app
   host-agnostic (no Lambda-specific code), so the same image can move to Fargate or Fly.io.
