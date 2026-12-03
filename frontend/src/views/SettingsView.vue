@@ -2,14 +2,17 @@
 import BackButton from "../components/BackButton.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import BetaSettings from "../components/BetaSettings.vue";
+import DeleteAccountDialog from "../components/DeleteAccountDialog.vue";
 import InstallHelpDialog from "../components/InstallHelpDialog.vue";
 import Stepper from "../components/Stepper.vue";
-import { installOption, promptInstall } from "../lib/install";
+import { exportFileName, logCsv, saveFile } from "../lib/export";
+import { installOption, isIOS, promptInstall } from "../lib/install";
 import { useRoute, useRouter } from "vue-router";
 import { api } from "../lib/api";
 import type { Unit } from "../lib/lifting";
 import { clearRest, formatClock, MAX_REST, MIN_REST, REST_PRESETS, restSecondsFor } from "../lib/rest";
 import { LEGAL } from "../lib/legal";
+import { removeUser } from "../lib/outbox";
 import { planSummary, showsPlan } from "../lib/pro";
 import { session, setUser, signOut, type LogMode } from "../lib/session";
 
@@ -119,6 +122,49 @@ const showingIosHelp = ref(false);
 async function installApp() {
   if (installAs.value === "prompt") await promptInstall();
   else showingIosHelp.value = true;
+}
+
+// Your data: the whole log as a CSV (one row per set, in this phone's time zone), and deleting the
+// account. Both are free for everyone.
+const exporting = ref(false);
+const dataError = ref("");
+async function downloadLog() {
+  exporting.value = true;
+  dataError.value = "";
+  try {
+    const data = await api.exportData();
+    await saveFile(exportFileName(), logCsv(data.entries), isIOS());
+  } catch (e) {
+    dataError.value = (e as Error).message;
+  } finally {
+    exporting.value = false;
+  }
+}
+
+const deletingAccount = ref(false);
+const confirmingDelete = ref(false);
+const deleteError = ref("");
+const subscribed = computed(() => session.user?.plan_source === "stripe" && session.user.plan === "pro");
+function askDelete() {
+  deleteError.value = "";
+  confirmingDelete.value = true;
+}
+async function deleteAccount(email: string) {
+  const userId = session.user!.id;
+  deletingAccount.value = true;
+  deleteError.value = "";
+  try {
+    await api.deleteAccount(email);
+  } catch (e) {
+    deleteError.value = (e as Error).message;
+    deletingAccount.value = false;
+    return;
+  }
+  // Gone on the server: forget it here too, including entries still waiting to sync.
+  removeUser(userId);
+  clearRest();
+  signOut();
+  router.replace({ path: "/signin", query: { deleted: "1" } });
 }
 
 function leave() {
@@ -237,6 +283,18 @@ function leave() {
         </p>
       </div>
 
+      <div class="data">
+        <span class="label section-title">Your data</span>
+        <button type="button" class="btn btn-block" :disabled="exporting" @click="downloadLog">
+          {{ exporting ? "Preparing…" : "Download my log" }}
+        </button>
+        <p class="muted small">
+          Every set you've logged, as a spreadsheet (CSV). Free, any time.
+        </p>
+        <p v-if="dataError" class="error" role="alert">{{ dataError }}</p>
+        <button type="button" class="btn btn-ghost delete" @click="askDelete">Delete account…</button>
+      </div>
+
       <div class="card">
         <span class="muted">Signed in as</span>
         <div>{{ session.user?.email }}</div>
@@ -244,6 +302,15 @@ function leave() {
       <button class="btn btn-block" @click="leave">Sign out</button>
     </section>
     <InstallHelpDialog :open="showingIosHelp" @close="showingIosHelp = false" />
+    <DeleteAccountDialog
+      :open="confirmingDelete"
+      :email="session.user?.email ?? ''"
+      :subscribed="subscribed"
+      :busy="deletingAccount"
+      :error="deleteError"
+      @confirm="deleteAccount"
+      @cancel="confirmingDelete = false"
+    />
   </main>
 </template>
 
@@ -253,11 +320,20 @@ function leave() {
 }
 /* Every section in Settings is titled like the switch rows ("Log per set by default"). */
 .help .btn + .btn,
+.data .btn + p,
 .plan > * + * {
   margin-top: 8px;
 }
 .plan .card p {
   margin: 4px 0 0;
+}
+.delete {
+  color: var(--danger);
+  padding-left: 0;
+  margin-top: 4px;
+}
+.data p {
+  margin: 8px 0 0;
 }
 .warn {
   color: var(--danger);

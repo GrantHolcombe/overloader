@@ -7,6 +7,7 @@ import {
   newClientId,
   outbox,
   pendingEntries,
+  removeUser,
   type QueuedLog,
   type SendResult,
 } from "./outbox";
@@ -114,6 +115,16 @@ describe("pendingEntries", () => {
     expect(rows[0]).toMatchObject({ weight: 135, reps: 8, sets: 3, set_details: [], unit: "lb" });
     expect(rows[1]).toMatchObject({ weight: 155, reps: 5, sets: 2, performed_at: "2026-11-27T11:00:00Z" });
     expect(pendingEntries(2, 7)).toEqual([]);
+  });
+});
+
+describe("removeUser", () => {
+  it("drops one account's waiting entries and keeps everyone else's", () => {
+    enqueue(item({ user_id: 1 }));
+    enqueue(item({ user_id: 2 }));
+    enqueue(item({ user_id: 1 }));
+    removeUser(1);
+    expect(outbox.items.map((i) => i.user_id)).toEqual([2]);
   });
 });
 

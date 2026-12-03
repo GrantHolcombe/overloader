@@ -92,6 +92,9 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
   browser's `confirm()` or `alert()`.
   - `ConfirmDialog.vue` for yes/no. Focus starts on Cancel; destructive actions use `danger`
     (`.btn-danger`) and say they can't be undone.
+  - Deleting the whole account (`DeleteAccountDialog.vue`) goes one step further: it lists what
+    goes, and its danger button stays disabled until the account's email is typed. Keep that
+    for anything that can't be undone and takes more than one item with it.
   - Modals with a text field use `placement="top"` so the phone keyboard doesn't cover it
     (`ExerciseFormDialog.vue`, which creates/edits custom exercises).
   - `EditEntryDialog.vue` for editing a log entry. Steppers stack one per row inside a modal,

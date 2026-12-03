@@ -1,5 +1,6 @@
 import type { LogEntry, SetValues, Unit } from "./lifting";
 import type { QueuedLog, SendResult } from "./outbox";
+import type { AccountExport } from "./export";
 import { session, signOut, type LogMode, type User } from "./session";
 
 // Empty in dev (Vite proxies /api to FastAPI). Set VITE_API_BASE when the API lives elsewhere.
@@ -126,6 +127,11 @@ export const api = {
     request<User>("/api/me", { method: "PATCH", body: { experiments } }),
   /** The signed-in user, fresh (e.g. to pick up beta access granted since signing in). */
   me: () => request<User>("/api/me"),
+  /** A copy of everything: the account, custom exercises, routines and the whole log. */
+  exportData: () => request<AccountExport>("/api/me/export"),
+  /** Deletes the account and everything in it, cancelling any subscription. `email` is the
+   *  account's address typed again to confirm. */
+  deleteAccount: (email: string) => request<void>("/api/me", { method: "DELETE", body: { email } }),
   exercises: () => request<Exercise[]>("/api/exercises"),
   exercise: (id: number) => request<Exercise>(`/api/exercises/${id}`),
   createExercise: (body: ExerciseFields) =>
