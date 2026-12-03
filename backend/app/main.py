@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import auth, exercises, workouts
+from app.routers import auth, billing, exercises, workouts
 
 settings = get_settings()
 if settings.env != "dev" and settings.jwt_secret == "dev-only-change-me":
@@ -37,6 +37,7 @@ if settings.cors_origin_list:
     )
 
 app.include_router(auth.router)
+app.include_router(billing.router)
 app.include_router(exercises.router)
 app.include_router(workouts.router)
 

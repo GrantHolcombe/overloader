@@ -217,6 +217,28 @@ off (Drop). Settings links to the address, and sign-in emails set it as **Reply-
 (`SUPPORT_EMAIL`, default `support@pumpmap.app`). Receiving only: replying *as* support needs
 Gmail's "Send mail as" later.
 
+### 14. 🧑 Stripe: billing (sandbox first)
+
+1. Stripe Dashboard, **sandbox** → Developers → Webhooks → **Add destination**: endpoint URL
+   `https://pumpmap.app/api/billing/webhook`, events `checkout.session.completed`,
+   `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`. Copy its
+   **signing secret** (`whsec_`).
+2. CloudFormation → `pumpmap-api` → Update → *Use existing template*:
+
+   | Parameter | Value |
+   | --- | --- |
+   | StripeSecretKey | the sandbox secret key (`sk_test_`) |
+   | StripeWebhookSecret | the signing secret from 1 |
+   | BillingEnabledFor | your own email (only you see Go Pro) |
+   | everything else | leave as is |
+
+3. Check: in the webhook's page, **Send test event** → `customer.created` should get a 200
+   (ignored). Real purchases use [test cards](https://docs.stripe.com/testing).
+
+**At launch**, repeat 1 and 2 in live mode (live key, the live endpoint's secret) and set
+BillingEnabledFor to `all`. Comped accounts (`python -m app.comp`) stay Pro throughout.
+
 ## Day to day
 
 - **Deploy:** push to `main` (backend → API, frontend → app). Or Actions → deploy-api /

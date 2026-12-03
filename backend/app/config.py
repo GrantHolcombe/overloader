@@ -39,6 +39,15 @@ class Settings(BaseSettings):
     # Dev only (ignored unless ENV=dev): also write each sign-in code to <dir>/<email>.txt, so the
     # Playwright tests can sign in. Production never prints or stores a code.
     dev_code_dir: str | None = None
+    # Stripe (sandbox keys until launch). Without the secret key, billing is off: checkout and
+    # the portal answer 503 and the webhook 500s (Stripe retries it for 3 days).
+    stripe_secret_key: str | None = None
+    stripe_webhook_secret: str | None = None
+    # Rollout switch: who sees Go Pro. "all", or a comma-separated list of email addresses.
+    # Empty means nobody, so billing ships dark. Comped accounts are Pro either way.
+    billing_enabled_for: str = ""
+    # Where Stripe's Checkout and billing portal send people back to.
+    app_url: str = "https://pumpmap.app"
 
     @property
     def sqlalchemy_url(self) -> str:
@@ -51,6 +60,13 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    def billing_enabled(self, email: str) -> bool:
+        """Can this account buy Pro yet? Needs the Stripe key and the rollout switch."""
+        if not self.stripe_secret_key:
+            return False
+        value = self.billing_enabled_for.strip().lower()
+        return value == "all" or email.lower() in {e.strip() for e in value.split(",")}
 
 
 @lru_cache
