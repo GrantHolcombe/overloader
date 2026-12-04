@@ -1,7 +1,8 @@
 """Email sign-in with a 6-digit one-time code, then a signed JWT. No passwords.
 
 Codes are stored as an HMAC (never the code itself), last 10 minutes, work once, allow 5
-guesses, and a new code expires the older ones. Sending is rate limited per address and per IP.
+guesses, and a new code expires the older ones. Sending is rate limited per address and per IP;
+a sign-in with a code starts the address's count over.
 """
 
 import hashlib
@@ -47,21 +48,33 @@ def _hash(email: str, code: str) -> str:
     return hmac.new(key, f"{email}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def rate_limited(db: Session, email: str, ip: str | None) -> bool:
+def rate_limited(db: Session, email: str, ip: str | None) -> str | None:
+    """Why another code can't be sent now (a message for the user), or None.
+
+    The per-address limits only count codes asked for since the address last signed in with a
+    code: that sign-in proved the inbox belongs to whoever is asking, so a busy day of real
+    sign-ins never locks its owner out. The per-IP limit counts every request."""
     now = datetime.now(UTC)
     c = EmailLoginCode
+    day_ago = now - timedelta(days=1)
+    last_sign_in = select(func.max(c.consumed_at)).where(c.email == email).scalar_subquery()
+    counted = c.created_at > func.coalesce(last_sign_in, day_ago)
     email_15m, email_day, ip_hour = db.execute(
         select(
-            func.count().filter(c.email == email, c.created_at > now - timedelta(minutes=15)),
-            func.count().filter(c.email == email),
+            func.count().filter(
+                c.email == email, counted, c.created_at > now - timedelta(minutes=15)
+            ),
+            func.count().filter(c.email == email, counted),
             func.count().filter(c.request_ip == ip, c.created_at > now - timedelta(hours=1)),
-        ).where(c.created_at > now - timedelta(days=1), or_(c.email == email, c.request_ip == ip))
+        ).where(c.created_at > day_ago, or_(c.email == email, c.request_ip == ip))
     ).one()
-    return (
-        email_15m >= LIMIT_EMAIL_15_MIN
-        or email_day >= LIMIT_EMAIL_DAY
-        or (ip is not None and ip_hour >= LIMIT_IP_HOUR)
-    )
+    if email_day >= LIMIT_EMAIL_DAY:
+        return "Too many codes requested for this address today. Try again tomorrow."
+    if email_15m >= LIMIT_EMAIL_15_MIN:
+        return "Too many codes requested. Wait 15 minutes and try again."
+    if ip is not None and ip_hour >= LIMIT_IP_HOUR:
+        return "Too many codes requested from this network. Wait an hour and try again."
+    return None
 
 
 def create_code(db: Session, email: str, ip: str | None) -> str:
@@ -113,7 +126,8 @@ def check_code(db: Session, email: str, code: str) -> bool:
     used = db.execute(
         update(c)
         .where(c.id == row.id, c.consumed_at.is_(None))
-        .values(consumed_at=now)
+        # The database's clock, like created_at: rate_limited compares the two.
+        .values(consumed_at=func.now())
         .returning(c.id)
     ).one_or_none()
     db.commit()

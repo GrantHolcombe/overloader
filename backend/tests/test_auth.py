@@ -1,5 +1,6 @@
 from sqlalchemy import select
 
+from app import auth
 from app.db import get_engine
 from app.models import EmailLoginCode
 
@@ -56,6 +57,36 @@ def test_rate_limit_per_email(client, outbox):
             == 200
         )
     assert client.post("/api/auth/request-code", json={"email": "a@example.com"}).status_code == 429
+
+
+def test_signing_in_starts_the_address_count_over(client, outbox):
+    # Debugging sign-in on 2026-12-03 locked Grant out for a day: successful sign-ins counted
+    # against the limit too.
+    for _ in range(3):
+        client.post("/api/auth/request-code", json={"email": "a@example.com"})
+    body = {"email": "a@example.com", "code": outbox["a@example.com"]}
+    assert client.post("/api/auth/verify", json=body).status_code == 200
+    assert client.post("/api/auth/request-code", json={"email": "a@example.com"}).status_code == 200
+
+
+def test_unused_codes_still_count_after_a_sign_in(client, outbox):
+    client.post("/api/auth/request-code", json={"email": "a@example.com"})
+    body = {"email": "a@example.com", "code": outbox["a@example.com"]}
+    assert client.post("/api/auth/verify", json=body).status_code == 200
+    for _ in range(3):
+        client.post("/api/auth/request-code", json={"email": "a@example.com"})
+    res = client.post("/api/auth/request-code", json={"email": "a@example.com"})
+    assert res.status_code == 429
+    assert res.json()["detail"] == "Too many codes requested. Wait 15 minutes and try again."
+
+
+def test_daily_limit_says_tomorrow(client, outbox, monkeypatch):
+    monkeypatch.setattr(auth, "LIMIT_EMAIL_15_MIN", 100)
+    for _ in range(auth.LIMIT_EMAIL_DAY):
+        client.post("/api/auth/request-code", json={"email": "a@example.com"})
+    res = client.post("/api/auth/request-code", json={"email": "a@example.com"})
+    assert res.status_code == 429
+    assert "tomorrow" in res.json()["detail"]
 
 
 def test_bad_email_rejected(client):

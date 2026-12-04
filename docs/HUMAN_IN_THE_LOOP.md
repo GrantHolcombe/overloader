@@ -13,6 +13,25 @@ Newest first. Each entry: the situation, what I decided, and why.
 
 ---
 
+## 2026-12-04: Locked out of my own account by the sign-in rate limit
+
+**Situation:** While debugging the iPhone's one-tap code suggestion, I signed in over and over.
+The next morning I still couldn't get a code, and I flagged it as a bug, not just a limit doing
+its job.
+
+**What was wrong:** The 10-codes-a-day limit used a rolling 24 hours and counted every code,
+including the ones I'd used to sign in successfully. Its message said "wait a few minutes", so
+it hid a lockout of up to a day.
+
+**Fix and prevention:** A successful code sign-in now starts the address's count over: it proves
+the inbox belongs to whoever is asking, and the limit exists to stop someone flooding another
+person's inbox. Unused codes still count, and the per-network limit is unchanged. Both
+timestamps come from the database's clock, so drift between the API and Postgres can't skew the
+count. Each limit now says how long to wait. Tests cover the reset, the codes that still count,
+and the daily message.
+
+---
+
 ## 2026-12-02: Quick-pick weights in per-set mode
 
 **Situation:** Logging per set, I tapped a quick-pick weight and only the bottom set changed.

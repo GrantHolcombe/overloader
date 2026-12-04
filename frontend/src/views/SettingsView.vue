@@ -165,13 +165,15 @@ async function deleteAccount(email: string) {
   removeUser(userId);
   clearRest();
   signOut();
-  router.replace({ path: "/signin", query: { deleted: "1" } });
+  // A fresh load, so the sign-in screen has no format-detection tag (lib/phone-links.ts).
+  location.replace("/signin?deleted=1");
 }
 
 function leave() {
   clearRest();
   signOut();
-  router.replace("/signin");
+  // A fresh load, so the sign-in screen has no format-detection tag (lib/phone-links.ts).
+  location.replace("/signin");
 }
 </script>
 
