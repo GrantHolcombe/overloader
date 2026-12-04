@@ -17,15 +17,17 @@ ARG PYTHON_IMAGE=public.ecr.aws/docker/library/python:3.14-slim
 
 # --- build: install the dependencies into a virtualenv -------------------------------------
 FROM ${PYTHON_IMAGE} AS build
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# uv, pinned, installs exactly what uv.lock says: a new release on PyPI can't reach the image
+# until a lock update (its own PR, tested by CI) brings it in.
+COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/venv UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy UV_NO_CACHE=1
 WORKDIR /build
-COPY pyproject.toml ./
-# Only the runtime dependencies from pyproject.toml (not the dev tools, and not the app itself:
-# the source is copied as plain files below so app/, migrations/ and catalog/ sit side by side).
-RUN python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml', 'rb'))['project']['dependencies']))" > requirements.txt \
- && python -m venv /venv \
- && /venv/bin/pip install -r requirements.txt \
- && /venv/bin/pip freeze > /venv/installed.txt
+COPY pyproject.toml uv.lock ./
+# Only the runtime dependencies (not the dev extra, and not the app itself: the source is
+# copied as plain files below so app/, migrations/ and catalog/ sit side by side). --frozen
+# installs from uv.lock without resolving again.
+RUN uv sync --frozen --no-install-project \
+ && uv pip freeze --python /venv/bin/python > /venv/installed.txt
 
 # --- runtime --------------------------------------------------------------------------------
 FROM ${PYTHON_IMAGE}

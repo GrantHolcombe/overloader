@@ -19,6 +19,11 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   `ENV=production` by default). Docker isn't installed on Grant's PC; the `image` job in
   `checks.yml` builds it on `ubuntu-24.04-arm` and smoke-tests migrate / catalog sync / serve.
   Keep the app free of Lambda-specific code.
+- **Python dependencies are locked** in `backend/uv.lock` (2026-12-04, after opentelemetry-api
+  1.46.0 broke FastAPI overnight). CI and the image install it with `uv sync --frozen`, and
+  `uv lock --check` fails CI if it's out of step with `pyproject.toml`. Changing a dependency
+  means `uv lock` and committing both files. uv is pinned to the same version in `checks.yml`
+  and the `Dockerfile`; bump them together. Dependabot sends a weekly grouped update PR.
 - **Every push to `main` that touches `backend/` or `frontend/` deploys to production**
   (`deploy-api.yml` via `aws cloudformation deploy` with only `ImageTag` changed;
   `deploy-web.yml` to S3). Ask Grant before pushing to `main`; docs-only pushes don't deploy.
