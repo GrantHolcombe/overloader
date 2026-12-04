@@ -1,7 +1,5 @@
 # PumpMap
 
-*Formerly Overloader (working name).*
-
 A lifting log built for the gym floor: find an exercise, log weight × reps × sets in a couple of
 taps, see what you did last time, and chart every entry to keep progressive overload on track.
 
