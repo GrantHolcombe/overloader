@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import DateField from "../components/DateField.vue";
 import ExerciseFormDialog from "../components/ExerciseFormDialog.vue";
 import GroupWorkoutDialog from "../components/GroupWorkoutDialog.vue";
+import PasskeyOffer from "../components/PasskeyOffer.vue";
 import { track } from "../lib/loading";
 import { api, type Exercise, type ExerciseFields, type RecentExercise, type Workout } from "../lib/api";
 import { askPro, hasPro, needsPro } from "../lib/pro";
@@ -193,6 +194,8 @@ function toggleEquipment(type: string) {
         </svg>
       </RouterLink>
     </header>
+
+    <PasskeyOffer />
 
     <label class="label" for="search">Find an exercise</label>
     <input

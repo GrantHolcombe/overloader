@@ -50,6 +50,11 @@
         "description": "Add PumpMap to your Home Screen on iPhone or Android, and how updates arrive."
       },
       {
+        "slug": "passkeys",
+        "title": "Passkeys",
+        "description": "Sign in with Face ID, a fingerprint or your screen lock instead of an email code."
+      },
+      {
         "slug": "your-data",
         "title": "Your data",
         "description": "What PumpMap stores about you, and how to get a copy or have it deleted."

@@ -20,6 +20,14 @@ countries.</p>
     that works once, for {{signinCodeMinutes}} minutes. We store only a scrambled (hashed) form of
     the code, with the time and the IP address that asked for it, to stop abuse; these records are
     cleared once they're {{signinRecordDays}} day old.</li>
+  <li><strong>Passkeys, if you add one:</strong> a passkey lets your device sign you in with Face
+    ID, a fingerprint or its screen lock instead of a code. Your face or fingerprint never leaves
+    the device, and neither does the passkey's private key. We store its public key and ID (to
+    check sign-ins), a random account ID the passkey carries in place of your email, the name you
+    give it, whether it syncs between your devices, and when it was added and last used. Each
+    sign-in attempt also creates a one-time challenge, stored with the time and the IP address that
+    asked for it, to stop abuse; these are cleared once they're {{signinRecordDays}} day old.
+    Removing a passkey in Settings, or deleting your account, deletes its record.</li>
   <li><strong>Email link clicks:</strong> links in emails we send through Resend pass through a
     Resend address that records which link was clicked, with the time and the device and network
     details your mail app sends (such as IP address and browser type), so we can see which emails
@@ -101,7 +109,7 @@ knowing who your data was shared with, and we'll honour them.</p>
 
 <h2 id="security">Security</h2>
 <p>Data travels over encrypted connections. There are no passwords to leak, sign-in codes are
-stored only in hashed form, and every request is checked so you can only see and change your own
+stored only in hashed form, passkeys give us only public keys, and every request is checked so you can only see and change your own
 data. The app's servers reach the database with an account that can only do what the app needs.
 No system is perfectly secure, but we work to protect yours.</p>
 

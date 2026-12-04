@@ -1,6 +1,7 @@
 import type { LogEntry, SetValues, Unit } from "./lifting";
 import type { QueuedLog, SendResult } from "./outbox";
 import type { AccountExport } from "./export";
+import type { JsonOptions } from "./passkeys";
 import { session, signOut, type LogMode, type User } from "./session";
 
 // Empty in dev (Vite proxies /api to FastAPI). Set VITE_API_BASE when the API lives elsewhere.
@@ -109,6 +110,15 @@ export interface RecentExercise {
   last: LogEntry;
 }
 
+export interface Passkey {
+  id: number;
+  name: string;
+  /** Synced to the person's other devices (iCloud Keychain, Google Password Manager…). */
+  backed_up: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export const api = {
   requestCode: (email: string) =>
     request<{ sent: boolean }>("/api/auth/request-code", { method: "POST", body: { email } }),
@@ -117,6 +127,19 @@ export const api = {
       method: "POST",
       body: { email, code },
     }),
+  passkeySignInOptions: () => request<JsonOptions>("/api/auth/passkey/options", { method: "POST" }),
+  passkeySignIn: (credential: Record<string, unknown>) =>
+    request<{ token: string; user: User }>("/api/auth/passkey/verify", {
+      method: "POST",
+      body: { credential },
+    }),
+  passkeys: () => request<Passkey[]>("/api/passkeys"),
+  passkeyOptions: () => request<JsonOptions>("/api/passkeys/register/options", { method: "POST" }),
+  addPasskey: (credential: Record<string, unknown>, name: string) =>
+    request<Passkey>("/api/passkeys/register/verify", { method: "POST", body: { credential, name } }),
+  renamePasskey: (id: number, name: string) =>
+    request<Passkey>(`/api/passkeys/${id}`, { method: "PATCH", body: { name } }),
+  removePasskey: (id: number) => request<void>(`/api/passkeys/${id}`, { method: "DELETE" }),
   setUnit: (unit: Unit) => request<User>("/api/me", { method: "PATCH", body: { unit } }),
   setLogMode: (log_mode: LogMode) =>
     request<User>("/api/me", { method: "PATCH", body: { log_mode } }),

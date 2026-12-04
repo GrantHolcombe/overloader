@@ -42,6 +42,16 @@ name. Everything was renamed at once (repo, AWS, Neon, Cloudflare, Resend, stora
   subscription, then the account, relying on ON DELETE CASCADE). A new table that stores
   someone's data needs `ondelete="CASCADE"` to `app_user` (`test_account.py` checks every one)
   and a place in the export.
+- **Passkeys** (migration 0013, Grant 2026-12-03): sign-in with Face ID / fingerprint /
+  screen lock via WebAuthn, alongside email codes (never instead of them). Backend is
+  py_webauthn only (`app/passkeys.py`, routes in `app/routers/passkeys.py`); the frontend uses
+  the browser API directly (`src/lib/passkeys.ts`, no npm package). Passkeys are bound to
+  `PASSKEY_RP_ID` and `PASSKEY_ORIGINS`, which default to APP_URL's host and origin (in dev and
+  test, `localhost` and :5180/:5190), so production needs no new settings; a passkey made on one
+  domain never works on another. Sign-in screen: a "Sign in with a passkey" button and the email
+  field's keyboard suggestions (conditional mediation). Home offers one once after an email-code
+  sign-in (`PasskeyOffer.vue`), Settings > Passkeys manages them. pytest uses a software
+  authenticator; Playwright uses Chrome's virtual authenticator.
 - Production lives in `infra/` (registry, api and web stacks in us-west-2; step-by-step in
   `infra/README.md`). All IAM is in the registry stack, which only Grant deploys as root; GitHub's
   role can't change IAM. The API connects to Neon as `pumpmap_app` (migration 0004, renamed in 0009), never the

@@ -3,12 +3,14 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     UniqueConstraint,
@@ -52,6 +54,9 @@ class User(Base):
     plan_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stripe_customer_id: Mapped[str | None] = mapped_column(String(255), unique=True)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), unique=True)
+    # Passkeys (migration 0013): a random 32 bytes every passkey of this account carries, made
+    # when the first one is added. Nothing personal goes on the device.
+    passkey_user_handle: Mapped[bytes | None] = mapped_column(LargeBinary, unique=True)
 
     __table_args__ = (
         CheckConstraint("unit IN ('lb', 'kg')", name="app_user_unit"),
@@ -67,6 +72,47 @@ class User(Base):
         ),
         CheckConstraint(
             "plan_source IS DISTINCT FROM 'comp' OR plan = 'pro'", name="app_user_comp_is_pro"
+        ),
+    )
+
+
+class WebauthnCredential(Base):
+    """A passkey: its id and public key (the private key never leaves the device), the
+    authenticator's counter, and a name the user can change."""
+
+    __tablename__ = "webauthn_credential"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"), index=True)
+    credential_id: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    public_key: Mapped[bytes] = mapped_column(LargeBinary)
+    sign_count: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    transports: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    # Synced (iCloud Keychain, Google Password Manager) rather than kept on one device.
+    backed_up: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    name: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WebauthnChallenge(Base):
+    """A passkey challenge: single use (deleted when checked), expires in minutes. Sign-in ones
+    keep the request IP for the rate limit."""
+
+    __tablename__ = "webauthn_challenge"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    challenge: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
+    purpose: Mapped[str] = mapped_column(String(8))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    request_ip: Mapped[str | None] = mapped_column(String(45), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint("purpose IN ('register', 'signin')", name="webauthn_challenge_purpose"),
+        CheckConstraint(
+            "(purpose = 'register') = (user_id IS NOT NULL)", name="webauthn_challenge_user"
         ),
     )
 

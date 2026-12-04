@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import BetaSettings from "../components/BetaSettings.vue";
 import DeleteAccountDialog from "../components/DeleteAccountDialog.vue";
 import InstallHelpDialog from "../components/InstallHelpDialog.vue";
+import PasskeySettings from "../components/PasskeySettings.vue";
 import Stepper from "../components/Stepper.vue";
 import { exportFileName, logCsv, saveFile } from "../lib/export";
 import { installOption, isIOS, promptInstall } from "../lib/install";
@@ -269,6 +270,8 @@ function leave() {
         </button>
         <p class="muted small">Opens full screen like an app, works offline, and you stay signed in.</p>
       </div>
+
+      <PasskeySettings />
 
       <BetaSettings />
 

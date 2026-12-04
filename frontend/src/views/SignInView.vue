@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import CodeInput from "../components/CodeInput.vue";
 import { api } from "../lib/api";
 import { LEGAL } from "../lib/legal";
+import { autofillAvailable, markCodeSignIn, passkeysSupported, signInWithPasskey } from "../lib/passkeys";
 import { signIn } from "../lib/session";
 
 const router = useRouter();
@@ -32,6 +33,53 @@ function keepCodeVisible() {
 onMounted(() => window.visualViewport?.addEventListener("resize", keepCodeVisible));
 onBeforeUnmount(() => window.visualViewport?.removeEventListener("resize", keepCodeVisible));
 
+// Passkeys: the email field offers them in the keyboard's suggestions (where the browser can),
+// and the button asks with the browser's dialog. Only one request can be open at a time, so the
+// suggestion request is cancelled before the button's starts, and restarted after.
+const canPasskey = passkeysSupported();
+const passkeyBusy = ref(false);
+let autofill: AbortController | null = null;
+
+function done() {
+  router.replace("/");
+}
+
+async function startAutofill() {
+  if (autofill || step.value !== "email" || !(await autofillAvailable())) return;
+  const controller = new AbortController();
+  autofill = controller;
+  try {
+    if (await signInWithPasskey({ conditional: true, signal: controller.signal })) done();
+  } catch (e) {
+    if (!controller.signal.aborted) error.value = (e as Error).message;
+  } finally {
+    if (autofill === controller) autofill = null;
+  }
+}
+
+function stopAutofill() {
+  autofill?.abort();
+  autofill = null;
+}
+
+async function passkeyButton() {
+  stopAutofill();
+  error.value = "";
+  passkeyBusy.value = true;
+  try {
+    if (await signInWithPasskey()) return done();
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    passkeyBusy.value = false;
+  }
+  startAutofill();
+}
+
+onMounted(() => canPasskey && startAutofill());
+onBeforeUnmount(stopAutofill);
+watch(step, (now) => (now === "email" ? canPasskey && startAutofill() : stopAutofill()));
+
 async function sendCode() {
   error.value = "";
   busy.value = true;
@@ -54,7 +102,8 @@ async function verify() {
   try {
     const { token, user } = await api.verify(email.value.trim(), code.value);
     signIn(token, user);
-    router.replace("/");
+    markCodeSignIn(); // Home may offer a passkey for next time
+    done();
   } catch (e) {
     error.value = (e as Error).message;
     resetCode();
@@ -76,6 +125,17 @@ async function verify() {
       Your account and everything in it are deleted.
     </p>
     <form v-if="step === 'email'" class="card stack" @submit.prevent="sendCode">
+      <template v-if="canPasskey">
+        <button
+          type="button"
+          class="btn btn-block"
+          :disabled="passkeyBusy || busy"
+          @click="passkeyButton"
+        >
+          {{ passkeyBusy ? "Checking…" : "Sign in with a passkey" }}
+        </button>
+        <p class="or muted small" aria-hidden="true">or</p>
+      </template>
       <div>
         <label class="label" for="email">Email</label>
         <input
@@ -83,7 +143,7 @@ async function verify() {
           v-model="email"
           class="input"
           type="email"
-          autocomplete="email"
+          autocomplete="username webauthn"
           inputmode="email"
           required
           placeholder="you@example.com"
@@ -172,6 +232,17 @@ async function verify() {
 .small {
   font-size: 0.9rem;
   margin: 0;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
 }
 .about {
   text-align: center;

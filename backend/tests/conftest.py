@@ -63,6 +63,8 @@ def clean_db():
         conn.execute(text("DELETE FROM exercise WHERE user_id IS NOT NULL"))
         conn.execute(text("DELETE FROM email_login_code"))
         conn.execute(text("DELETE FROM stripe_event"))
+        # Sign-in challenges belong to nobody, so deleting users doesn't clear them.
+        conn.execute(text("DELETE FROM webauthn_challenge"))
         conn.execute(text("DELETE FROM app_user"))
     reset_catalog()
 
