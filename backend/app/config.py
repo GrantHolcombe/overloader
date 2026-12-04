@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -47,6 +48,27 @@ class Settings(BaseSettings):
     billing_enabled_for: str = ""
     # Where Stripe's Checkout and billing portal send people back to.
     app_url: str = "https://pumpmap.app"
+    # Passkeys are bound to a domain (the RP ID) and only accepted from these origins. Both
+    # default to APP_URL's; in dev, to localhost and the Vite ports (5180, and 5190 for e2e).
+    passkey_rp_id: str | None = None
+    passkey_origins: str = ""
+
+    @property
+    def passkey_rp(self) -> str:
+        if self.passkey_rp_id:
+            return self.passkey_rp_id
+        if self.env in ("dev", "test"):
+            return "localhost"
+        return urlsplit(self.app_url).hostname or "pumpmap.app"
+
+    @property
+    def passkey_origin_list(self) -> list[str]:
+        given = [o.strip().rstrip("/") for o in self.passkey_origins.split(",") if o.strip()]
+        if given:
+            return given
+        if self.env in ("dev", "test"):
+            return ["http://localhost:5180", "http://localhost:5190"]
+        return [self.app_url.rstrip("/")]
 
     @property
     def sqlalchemy_url(self) -> str:

@@ -16,6 +16,8 @@ erDiagram
     routine ||--o{ routine_exercise : "in order"
     exercise ||--o{ routine_exercise : "listed in"
     routine |o--o{ workout : "started"
+    app_user ||--o{ webauthn_credential : "signs in with"
+    app_user |o--o{ webauthn_challenge : "adding a passkey"
 
     app_user {
         int id PK
@@ -35,6 +37,28 @@ erDiagram
         timestamptz plan_updated_at
         varchar stripe_customer_id UK
         varchar stripe_subscription_id UK
+        bytea passkey_user_handle UK "random 32 bytes; passkeys carry it, not the email"
+    }
+    webauthn_credential {
+        int id PK
+        int user_id FK "cascade delete"
+        bytea credential_id UK "from the device"
+        bytea public_key "COSE; checks sign-ins"
+        bigint sign_count "authenticator counter; 0 for synced passkeys"
+        jsonb transports "internal, hybrid, usb..."
+        bool backed_up "synced (iCloud Keychain, Google)"
+        varchar name "user's label, default the device"
+        timestamptz created_at
+        timestamptz last_used_at
+    }
+    webauthn_challenge {
+        int id PK
+        bytea challenge UK "32 random bytes, single use"
+        varchar purpose "register | signin"
+        int user_id FK "register only; cascade delete"
+        varchar request_ip "sign-in rate limit"
+        timestamptz created_at
+        timestamptz expires_at "5 minutes"
     }
     stripe_event {
         varchar event_id PK "Stripe evt_..."
@@ -115,6 +139,15 @@ erDiagram
 - **email_login_code**: not linked to `app_user`, because a code can be requested before the
   account exists. Rows older than a day are deleted whenever a new code is requested. The same
   table backs the rate limits (3 per address per 15 minutes, 10 per day, 10 per IP per hour).
+- **Passkeys** (migration `0013`, `backend/app/passkeys.py` with py_webauthn): a
+  **webauthn_credential** is one passkey; only its public key and id are stored, never anything
+  biometric. `passkey_user_handle` on `app_user` is made the first time someone adds one and is
+  the same for all their passkeys, so a passkey never carries the email. A
+  **webauthn_challenge** row is one ceremony's random challenge: deleted when it's checked (so it
+  works once), refused after 5 minutes, and rows older than a day are cleared whenever a new one
+  is made. The check `webauthn_challenge_user` keeps `register` challenges tied to a user and
+  `signin` ones to nobody (sign-in passkeys are discoverable, so nobody types an email). Sign-in
+  challenges back the per-IP rate limit (60 an hour).
 - **exercise**: two kinds in one table so log entries point at either the same way.
   - *Catalog* (`user_id` NULL): the shared list, managed from `backend/catalog/exercises.csv` with
     `python -m app.catalog --apply` (see `backend/catalog/README.md`). Removing a row sets

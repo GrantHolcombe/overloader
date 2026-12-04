@@ -74,6 +74,38 @@ class TokenOut(BaseModel):
     user: UserOut
 
 
+class PasskeyCredential(BaseModel):
+    """A browser's PublicKeyCredential, as JSON (base64url fields); py_webauthn checks it."""
+
+    model_config = ConfigDict(extra="allow")
+    id: str = Field(max_length=1400)
+    rawId: str = Field(max_length=1400)  # noqa: N815 (the WebAuthn name)
+    type: Literal["public-key"]
+    response: dict
+
+
+class PasskeyRegister(BaseModel):
+    credential: PasskeyCredential
+    name: str | None = Field(default=None, max_length=200)
+
+
+class PasskeySignIn(BaseModel):
+    credential: PasskeyCredential
+
+
+class PasskeyRename(BaseModel):
+    name: str = Field(max_length=200)
+
+
+class PasskeyOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    backed_up: bool
+    created_at: datetime
+    last_used_at: datetime | None
+
+
 class UserUpdate(BaseModel):
     """Settings; omitted fields stay as they are."""
 

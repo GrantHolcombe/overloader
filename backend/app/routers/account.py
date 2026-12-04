@@ -21,7 +21,7 @@ from sqlalchemy.orm import selectinload
 from app import auth
 from app.auth import DB, CurrentUser
 from app.config import get_settings
-from app.models import EmailLoginCode, Exercise, LogEntry, Routine, Workout
+from app.models import EmailLoginCode, Exercise, LogEntry, Routine, WebauthnCredential, Workout
 from app.stripe_api import get_stripe
 
 router = APIRouter(prefix="/api/me", tags=["account"])
@@ -43,6 +43,11 @@ def export(user: CurrentUser, db: DB) -> dict:
     workouts = dict(
         db.execute(select(Workout.id, Workout.name).where(Workout.user_id == user.id)).all()
     )
+    passkeys = db.scalars(
+        select(WebauthnCredential)
+        .where(WebauthnCredential.user_id == user.id)
+        .order_by(WebauthnCredential.created_at)
+    ).all()
     entries = db.scalars(
         select(LogEntry)
         .where(LogEntry.user_id == user.id)
@@ -57,6 +62,15 @@ def export(user: CurrentUser, db: DB) -> dict:
             "unit": user.unit,
             "plan": user.plan,
         },
+        # What we keep about each passkey (its key and id are for checking sign-ins only).
+        "passkeys": [
+            {
+                "name": p.name,
+                "created_at": p.created_at.isoformat(),
+                "last_used_at": p.last_used_at.isoformat() if p.last_used_at else None,
+            }
+            for p in passkeys
+        ],
         "custom_exercises": [
             {"name": e.name, "equipment": e.equipment, "muscle_group": e.muscle_group}
             for e in custom

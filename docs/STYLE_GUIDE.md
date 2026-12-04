@@ -87,6 +87,14 @@ Built for one hand, between sets, in a dim gym. Tokens live in `frontend/src/sty
 - **Code entry** (`components/CodeInput.vue`, ported from Setups.Bike): one box per digit.
   Typing advances, Backspace on an empty box goes back, and a paste or the phone's one-time-code
   suggestion fills every box. Filling the last box submits.
+- **Passkeys** (`lib/passkeys.ts`): on the sign-in screen, "Sign in with a passkey" is a
+  secondary button above the email field, split from it by an "or" rule, so "Email me a code"
+  stays the one primary action; the email field also offers passkeys in the keyboard's
+  suggestions (`autocomplete="username webauthn"`). Cancelling the device's prompt is silent, not
+  an error. The offer after an email-code sign-in (`PasskeyOffer.vue`) is a card at the top of
+  Home, named for what unlocks it on that device (Face ID, Touch ID, Windows Hello, "your
+  fingerprint"), with Not now (ghost) and Add a passkey (primary). Settings > Passkeys lists them
+  as `.list` rows (name, "Added … · last used …") with Rename and Remove (red) ghost buttons.
 - **Modals** are all built on `components/AppModal.vue` (`<dialog>.showModal()`: focus trap,
   Escape and backdrop tap close; title, body slot, two-button `actions` slot). Never use the
   browser's `confirm()` or `alert()`.
