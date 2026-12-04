@@ -6,8 +6,10 @@
     <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark light" />
-    <!-- iOS would otherwise turn numbers (weights, reps) into tappable phone links. -->
-    <meta name="format-detection" content="telephone=no" />
+    <!-- No format-detection telephone=no for now (Grant, 2026-12-03): added Dec 1 so iOS wouldn't
+         turn weights into phone links, and iPhone's one-tap sign-in code suggestion stopped
+         appearing around then. Removed as an experiment; if the suggestion comes back, find another
+         way to stop the phone links (see the passcode-paste card). -->
     <meta name="description" content="Log your lifts and watch progressive overload add up." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
