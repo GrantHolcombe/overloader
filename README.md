@@ -29,14 +29,14 @@ docs/       roadmap, database, style guide, decisions log
 
 ## Run it locally
 
-Needs Python 3.13+, Node 24+ and a Postgres database (a free Neon project works).
+Needs Python 3.13+, [uv](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`), Node 24+
+and a Postgres database (a free Neon project works).
 
 **API** (port 8000):
 
 ```powershell
 cd backend
-python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
+uv sync --extra dev       # .venv with exactly the versions in uv.lock
 copy .env.example .env    # then fill in DATABASE_URL and JWT_SECRET
 .venv\Scripts\alembic upgrade head
 .venv\Scripts\uvicorn app.main:app --reload --port 8000
@@ -44,6 +44,11 @@ copy .env.example .env    # then fill in DATABASE_URL and JWT_SECRET
 
 API docs are at http://localhost:8000/docs. With no `RESEND_API_KEY`, sign-in codes print in
 this console.
+
+**Python dependencies** are locked in `backend/uv.lock`, which CI and the container image install
+exactly, so a new release on PyPI can't change a build by surprise. To add or change one, edit
+`pyproject.toml`, run `uv lock` (or `uv lock --upgrade-package <name>`), then `uv sync --extra dev`,
+and commit both files; CI fails if they disagree. Dependabot opens one PR a week with updates.
 
 **Web** (port 5180, proxies `/api` to :8000):
 
@@ -71,8 +76,8 @@ Plain HTTP off localhost means no service worker or install prompt; the rest wor
 database the tests may wipe (CI uses a throwaway Postgres container).
 
 > **Windows note:** if `import sqlalchemy` fails with *"An Application Control policy has blocked
-> this file"* (Smart App Control), reinstall it without its compiled extension:
-> `$env:DISABLE_SQLALCHEMY_CEXT=1; .venv\Scripts\python -m pip install --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy`
+> this file"* (Smart App Control), reinstall it without its compiled extension (again after any `uv sync` that updates it):
+> `$env:DISABLE_SQLALCHEMY_CEXT=1; uv sync --extra dev --reinstall-package sqlalchemy --no-binary-package sqlalchemy`
 
 ## Docs
 
