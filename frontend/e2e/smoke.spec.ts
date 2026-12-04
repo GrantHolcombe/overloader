@@ -5,6 +5,11 @@ test("sign in with an emailed code, then sign out", async ({ page, signIn }) => 
   await signIn();
   await expect(page.getByRole("heading", { name: "PumpMap" })).toBeVisible();
   await expect(page.getByLabel("Find an exercise")).toBeVisible();
+  // Signed in, weights and reps mustn't turn into phone links on iOS.
+  await expect(page.locator('meta[name="format-detection"]')).toHaveAttribute(
+    "content",
+    "telephone=no",
+  );
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("link", { name: "Email support@pumpmap.app" })).toHaveAttribute(
@@ -13,6 +18,8 @@ test("sign in with an emailed code, then sign out", async ({ page, signIn }) => 
   );
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/signin");
+  // No format-detection tag signed out, so iPhone can offer the emailed code (lib/phone-links.ts).
+  await expect(page.locator('meta[name="format-detection"]')).toHaveCount(0);
 
   // Signed out means signed out: screens send you back to sign in, and / is the landing page.
   await page.goto("/settings");

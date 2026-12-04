@@ -139,6 +139,8 @@ erDiagram
 - **email_login_code**: not linked to `app_user`, because a code can be requested before the
   account exists. Rows older than a day are deleted whenever a new code is requested. The same
   table backs the rate limits (3 per address per 15 minutes, 10 per day, 10 per IP per hour).
+  The per-address counts start over when the address signs in with a code (`consumed_at`, set
+  by the database's clock like `created_at`).
 - **Passkeys** (migration `0013`, `backend/app/passkeys.py` with py_webauthn): a
   **webauthn_credential** is one passkey; only its public key and id are stored, never anything
   biometric. `passkey_user_handle` on `app_user` is made the first time someone adds one and is

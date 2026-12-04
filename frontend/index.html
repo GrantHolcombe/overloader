@@ -6,8 +6,6 @@
     <meta name="theme-color" content="#14161a" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
     <meta name="color-scheme" content="dark light" />
-    <!-- iOS would otherwise turn numbers (weights, reps) into tappable phone links. -->
-    <meta name="format-detection" content="telephone=no" />
     <meta name="description" content="Log your lifts and watch progressive overload add up." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
@@ -40,6 +38,15 @@
           if (saved && saved.token) inApp = true;
         } catch (e) {}
         if (inApp) document.documentElement.classList.add("in-app");
+        // format-detection telephone=no stops iOS turning weights and reps into phone links.
+        // Signed out it's left off, to see whether it hides iPhone's one-tap sign-in code
+        // (Grant, 2026-12-04); src/lib/phone-links.ts adds it after signing in.
+        if (saved && saved.token) {
+          var tag = document.createElement("meta");
+          tag.name = "format-detection";
+          tag.content = "telephone=no";
+          document.head.appendChild(tag);
+        }
       })();
     </script>
     <style>

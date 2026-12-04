@@ -18,11 +18,8 @@ def request_code(body: CodeRequest, request: Request, db: DB) -> dict:
     """Emails a sign-in code. Same answer whether or not the address has an account."""
     email = auth.normalize(body.email)
     ip = auth.client_ip(request)
-    if auth.rate_limited(db, email, ip):
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            "Too many codes requested. Wait a few minutes and try again.",
-        )
+    if refused := auth.rate_limited(db, email, ip):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, refused)
     code = auth.create_code(db, email, ip)
     try:
         send_code(email, code, auth.CODE_MINUTES)
