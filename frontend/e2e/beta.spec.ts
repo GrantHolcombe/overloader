@@ -48,6 +48,11 @@ test("after logging: confirmation card, then keep values with a big Logged ✓",
   await expect(page.getByRole("button", { name: "Log it" })).toBeHidden(); // the form folded away
   await page.getByRole("button", { name: "Log another" }).click();
   await expect(page.getByLabel("Weight (lb)", { exact: true })).toHaveValue("135");
+  // Logged again: one tap back to Home.
+  await page.getByRole("button", { name: "Log it" }).click();
+  await page.getByRole("link", { name: "Back to Home" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByLabel("Find an exercise")).toBeVisible();
 
   await chooseVariant(page, "After logging", "Keep values");
   await openExercise(page, "Bench Press");
