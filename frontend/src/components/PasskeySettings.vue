@@ -23,8 +23,12 @@ onMounted(async () => {
   }
 });
 
-const shortDate = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+// "Dec 3", with the year only when it isn't this year.
+function shortDate(iso: string) {
+  const date = new Date(iso);
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year });
+}
 
 function detail(p: Passkey) {
   const added = `Added ${shortDate(p.created_at)}`;

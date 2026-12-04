@@ -71,6 +71,7 @@ function notNow() {
   margin-bottom: 16px;
 }
 .offer h2 {
+  color: var(--text);
   font-size: 1.05rem;
   margin: 0;
 }
