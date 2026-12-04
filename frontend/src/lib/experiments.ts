@@ -37,16 +37,6 @@ export const EXPERIMENTS = [
     ],
     default: "scaled",
   },
-  {
-    id: "rest-autostart",
-    label: "Rest timer start",
-    description: "Whether logging a set starts the rest timer by itself.",
-    variants: [
-      { id: "off", label: "Start it with the Rest button" },
-      { id: "on", label: "Start it on “Log it”" },
-    ],
-    default: "off",
-  },
 ] as const satisfies readonly Experiment[];
 
 export type ExperimentId = (typeof EXPERIMENTS)[number]["id"];

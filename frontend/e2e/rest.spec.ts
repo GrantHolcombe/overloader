@@ -1,6 +1,4 @@
-import { execFileSync } from "node:child_process";
 import type { Page } from "@playwright/test";
-import { apiEnv, backend, python } from "../playwright.config";
 import { expect, test } from "./fixtures";
 
 // Playwright's clock (page.clock) fast-forwards the countdown instead of waiting minutes.
@@ -43,25 +41,12 @@ test("rest timer: interval from Settings, +30 s, follows you to other screens", 
   await expect(pill).toHaveCount(0);
 });
 
-test("beta: logging a set can start the rest timer", async ({ page, signIn }) => {
-  const email = await signIn();
-  execFileSync(python, ["-m", "app.beta", "add", email], { cwd: backend, env: { ...process.env, ...apiEnv } });
-
-  // Off by default: logging leaves the timer alone.
+test("logging a set leaves the rest timer for the Rest button", async ({ page, signIn }) => {
+  await signIn();
   await openExercise(page, "Bench Press");
   await page.getByLabel("Weight (lb)", { exact: true }).fill("135");
   await page.getByRole("button", { name: "Log it" }).click();
   await expect(page.getByRole("status")).toHaveText("Logged");
   await expect(page.getByRole("button", { name: "Rest 2:00" })).toBeVisible();
-
-  await page.goto("/settings");
-  const group = page.getByRole("group", { name: "Rest timer start" });
-  const saved = page.waitForResponse((r) => r.url().endsWith("/api/me") && r.request().method() === "PATCH");
-  await group.getByRole("radio", { name: /^Start it on/ }).check();
-  await saved;
-
-  await openExercise(page, "Bench Press");
-  await page.getByLabel("Weight (lb)", { exact: true }).fill("140");
-  await page.getByRole("button", { name: "Log it" }).click();
-  await expect(page.getByRole("group", { name: "Rest timer" }).getByRole("timer")).toHaveText(/[12]:\d\d/);
+  await expect(page.getByRole("timer")).toHaveCount(0);
 });
