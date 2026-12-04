@@ -605,6 +605,16 @@ const time = (iso: string) =>
     >
       View progress chart
     </RouterLink>
+    <!-- Confirmation card (Grant, 2026-12-04): once a set is logged, one tap home instead of ‹
+         twice. Not in a workout: its banner already says where to go next. -->
+    <RouterLink
+      v-if="confirmed && !workoutId"
+      to="/"
+      class="btn btn-block"
+      style="margin-top: 8px"
+    >
+      Back to Home
+    </RouterLink>
 
     <template v-if="history.length">
       <h2>History</h2>
