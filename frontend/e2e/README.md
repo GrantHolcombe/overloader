@@ -29,6 +29,9 @@ npm run e2e:ui     # Playwright's UI: watch, pick and re-run tests
 - Locally the tests use your installed **Chrome** (no browser download). CI installs Playwright's
   Chromium and runs them in the `e2e` job of `.github/workflows/checks.yml`; on failure, the
   report and traces are uploaded as an artifact (`npx playwright show-trace <trace.zip>`).
+  The two browsers can differ. To run exactly what CI runs, use Playwright's Chromium (already
+  installed in `%LOCALAPPDATA%\ms-playwright`): `$env:CI=1; npx playwright test <spec>`. CI mode
+  also starts fresh servers instead of reusing yours, and retries once.
 
 ## What's covered
 
@@ -39,6 +42,7 @@ npm run e2e:ui     # Playwright's UI: watch, pick and re-run tests
 | `logging.spec.ts` | log a lift, PR on beating it, the week summary with Acute load; Enter moves fields without logging; "log per set by default"; logging offline, then syncing once |
 | `beta.spec.ts` | only beta testers see Beta (opted in with the real `python -m app.beta`); after-log variants (confirmation card, keep + Logged ✓); quick-pick weights scaled / fixed / off; the loader on a slow page |
 | `races.spec.ts` | logging while the history is still loading: the new entry shows exactly once, in either arrival order (requests held with `page.route`) |
+| `passkeys.spec.ts` | Chrome's virtual authenticator (DevTools protocol): the offer after an email code, add, sign out, sign in with the passkey; Not now sticks; rename and remove, after which the removed passkey is refused; the email field's keyboard-suggestion request (asked, cancelled quietly when a code is sent). The button tests turn the suggestion request off, because Chromium completes it by itself with a virtual authenticator |
 | `workouts.spec.ts` | build a routine, start it, log through it with "Next"; group a day into a workout (summary laid out like the week), then ungroup; two workouts in a day get separate boxes, rows open exercises, a box's heading opens its summary |
 
 ## Flaky test? Find the race
