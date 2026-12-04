@@ -24,7 +24,7 @@ describe("BetaSettings", () => {
     session.user = user({ beta: true, experiments: { "weight-pills": "off" } });
     const w = mount(BetaSettings);
     const checked = w.findAll<HTMLInputElement>("input:checked").map((i) => i.element.value);
-    expect(checked).toEqual(["clear-fill", "off", "off"]); // after-log, weight-pills, rest-autostart
+    expect(checked).toEqual(["clear-fill", "off"]); // after-log, weight-pills
     expect(w.text()).toContain("After logging");
     expect(w.text()).toContain("(default)");
   });

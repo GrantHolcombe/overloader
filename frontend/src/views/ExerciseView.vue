@@ -41,7 +41,6 @@ import {
   type LogEntry,
   type PRKind,
 } from "../lib/lifting";
-import { restSecondsFor, startRest } from "../lib/rest";
 import { askPro, needsPro } from "../lib/pro";
 import { session } from "../lib/session";
 
@@ -106,8 +105,6 @@ function switchMode(next: "quick" | "sets") {
 // a "Fill from last" button), keep it with a big "Logged ✓", or fold it into a confirmation card.
 // Every variant also flashes the new row in History.
 const afterLog = useExperiment("after-log");
-// Beta: logging a set starts the rest timer (Settings > Beta, "Rest timer").
-const restAutostart = useExperiment("rest-autostart");
 const loggedFlash = ref(false); // keep-flash: the button turns green for a moment
 const confirmed = ref<LogEntry | null>(null); // confirm-card: the entry just logged
 const justLogged = ref<number | null>(null); // the History row to highlight
@@ -136,7 +133,6 @@ function afterLogged(entry: LogEntry) {
     justLogged.value = null;
     loggedFlash.value = false;
   }, 2200);
-  if (restAutostart.value === "on" && !cardio.value) startRest(restSecondsFor(session.user));
   if (afterLog.value === "clear" || afterLog.value === "clear-fill") clearForm();
   else if (afterLog.value === "keep-flash") loggedFlash.value = true;
   else confirmed.value = entry;

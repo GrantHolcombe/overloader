@@ -148,7 +148,8 @@ the agent asked how to ship them and about the open product calls.
 - **Support email:** `support@pumpmap.app` forwards to my inbox through Cloudflare Email Routing
   (free), rather than adding the domain to Google Workspace.
 - **Rest timer auto-start** after "Log it" is a **Beta experiment**, not a setting yet, so I can
-  live with it before deciding.
+  live with it before deciding. *Outcome (2026-12-04):* after trying both, I kept starting it
+  with the Rest button, and the experiment was retired.
 - **Cardio logs time only.** Distance is left out for now.
 
 **Why:** Small PRs keep each deploy easy to check and roll back. Forwarding costs nothing, and

@@ -10,8 +10,6 @@ describe("resolveVariant", () => {
   it("uses a beta tester's choice", () => {
     expect(resolveVariant("after-log", { beta: true, experiments: { "after-log": "keep-flash" } })).toBe("keep-flash");
     expect(resolveVariant("weight-pills", { beta: true, experiments: { "weight-pills": "off" } })).toBe("off");
-    expect(resolveVariant("rest-autostart", { beta: true, experiments: { "rest-autostart": "on" } })).toBe("on");
-    expect(resolveVariant("rest-autostart", null)).toBe("off"); // everyone else starts it by hand
   });
 
   it("falls back to the default for unknown or retired choices", () => {
