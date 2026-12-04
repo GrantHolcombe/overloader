@@ -1,6 +1,11 @@
 // Passkeys with Chrome's virtual authenticator (DevTools protocol): it acts like a phone's
 // built-in one (Face ID or a fingerprint), creating and signing real passkeys, and says yes
 // to every prompt.
+//
+// Because it says yes to everything, Playwright's Chromium (CI) also completes the email
+// field's keyboard-suggestion request on its own, signing in the moment /signin loads; the
+// installed Chrome (local runs) doesn't. So the button tests turn that request off with
+// noAutofill(), and the last test checks the suggestion request itself.
 import type { Page } from "@playwright/test";
 import { expect, signInAs, test } from "./fixtures";
 
@@ -22,6 +27,15 @@ async function addAuthenticator(page: Page) {
   };
 }
 
+/** The browser says it can't offer passkeys in the keyboard, so only the button asks. */
+async function noAutofill(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(PublicKeyCredential, "isConditionalMediationAvailable", {
+      value: async () => false,
+    });
+  });
+}
+
 async function signOut(page: Page) {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -29,6 +43,7 @@ async function signOut(page: Page) {
 }
 
 test("add a passkey after an email code, then sign in with it", async ({ page, signIn }) => {
+  await noAutofill(page);
   const device = await addAuthenticator(page);
   await signIn();
 
@@ -58,6 +73,7 @@ test("add a passkey after an email code, then sign in with it", async ({ page, s
 });
 
 test("Not now isn't asked again on this device", async ({ page, signIn }) => {
+  await noAutofill(page);
   await addAuthenticator(page);
   const email = await signIn();
   await page.getByRole("button", { name: "Not now" }).click();
@@ -75,6 +91,7 @@ test("Not now isn't asked again on this device", async ({ page, signIn }) => {
 });
 
 test("rename and remove; a removed passkey no longer signs in", async ({ page, signIn, allowConsole }) => {
+  await noAutofill(page);
   await addAuthenticator(page);
   await signIn();
   await page.getByRole("button", { name: "Not now" }).click();
@@ -101,4 +118,39 @@ test("rename and remove; a removed passkey no longer signs in", async ({ page, s
   await page.getByRole("button", { name: "Sign in with a passkey" }).click();
   await expect(page.getByRole("alert")).toHaveText(/isn't on a PumpMap account anymore/);
   await expect(page).toHaveURL("/signin");
+});
+
+test("the email field offers passkeys in the keyboard, and stops asking once a code is sent", async ({ page }) => {
+  // Record every passkey request the page makes, and how it ends, without answering any.
+  await page.addInitScript(() => {
+    const log: { mediation?: string; ended?: string }[] = [];
+    (window as unknown as { passkeyRequests: typeof log }).passkeyRequests = log;
+    Object.defineProperty(PublicKeyCredential, "isConditionalMediationAvailable", { value: async () => true });
+    navigator.credentials.get = (options?: CredentialRequestOptions) => {
+      const entry: { mediation?: string; ended?: string } = { mediation: options?.mediation };
+      log.push(entry);
+      return new Promise((_, reject) =>
+        options?.signal?.addEventListener("abort", () => {
+          entry.ended = "aborted";
+          reject(new DOMException("aborted", "AbortError"));
+        }),
+      );
+    };
+  });
+  const requests = () => page.evaluate(() => (window as unknown as { passkeyRequests: unknown[] }).passkeyRequests);
+
+  await page.goto("/signin");
+  await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "username webauthn");
+  await expect.poll(requests).toEqual([{ mediation: "conditional" }]);
+
+  // Sending a code cancels the waiting request quietly (no error on the screen).
+  await page.getByLabel("Email").fill("someone@example.com");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByLabel("Digit 1 of 6")).toBeVisible();
+  await expect.poll(requests).toEqual([{ mediation: "conditional", ended: "aborted" }]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  // Back to the email step: it asks again.
+  await page.getByRole("button", { name: "Different email" }).click();
+  await expect.poll(requests).toHaveLength(2);
 });
